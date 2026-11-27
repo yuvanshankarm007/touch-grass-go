@@ -1,0 +1,76 @@
+export type FloraRarity = 'Common' | 'Uncommon' | 'Rare' | 'Legendary';
+export type FloraCategory = 'Vegetable' | 'Herb' | 'Houseplant' | 'Succulent' | 'Carnivorous' | 'Exotic';
+
+export interface CropProblem {
+  sign: string;
+  action: string;
+}
+
+export interface GrowthStage {
+  name: string;
+  at: number; // percentage fraction of days_to_harvest (0.0 to 1.0)
+  description?: string;
+}
+
+export interface Flora {
+  id: string;
+  name: string;
+  scientificName: string;
+  category: FloraCategory;
+  rarity: FloraRarity;
+  template: 'fruiting' | 'leafy' | 'root' | 'flower' | 'foliage';
+  daysToHarvest: number;
+  sun: string;
+  water: string;
+  soil: string;
+  method: string;
+  tempMin: number;
+  tempMax: number;
+  waterEveryDays: number;
+  redditLore: string;
+  icon: string; // Lucide icon key or emoji representation
+  silhouetteSvgPath: string; // SVG vector path for the "Who's that plant?" silhouette
+  color: string;
+  stages: GrowthStage[];
+  problems: CropProblem[];
+}
+
+export interface UserGameState {
+  userId: string;
+  username: string;
+  dexUnlocked: string[]; // array of flora IDs caught
+  streakCount: number;
+  lastCheckinDate: string | null;
+  totalCheckins: number;
+  sprout: {
+    nickname: string;
+    level: number;
+    xp: number;
+    form: 'Seed' | 'Sprout' | 'Seedling' | 'Bud' | 'Subreddit Blossom';
+  };
+  badges: string[];
+}
+
+export interface CommunityGreenhouseState {
+  postId: string;
+  date: string;
+  waterCurrent: number;
+  waterGoal: number;
+  hasHarvestedToday: boolean;
+  userHasWateredToday: boolean;
+  recentContributors: string[];
+}
+
+export interface DailyChallenge {
+  date: string;
+  floraId: string;
+  silhouetteSvgPath: string;
+  hints: {
+    category: string;
+    sunlight: string;
+    waterFrequency: string;
+    temperatureRange: string;
+    funClue: string;
+  };
+  hasSolvedToday: boolean;
+}

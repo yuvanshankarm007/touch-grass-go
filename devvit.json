@@ -1,0 +1,35 @@
+{
+  "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
+  "name": "touch-grass-go",
+  "version": "1.0.0",
+  "description": "Pokemon GO for Plants - An interactive daily plant puzzle and subreddit greenhouse for Reddit Devvit",
+  "post": {
+    "dir": "dist/client",
+    "entrypoints": {
+      "default": {
+        "inline": true,
+        "entry": "index.html",
+        "height": "tall"
+      }
+    }
+  },
+  "server": {
+    "dir": "dist/server",
+    "entry": "index.cjs"
+  },
+  "menu": {
+    "items": [
+      {
+        "label": "Create Touch Grass Greenhouse Post",
+        "description": "Spawns a new Touch Grass GO Interactive Post",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/post-create"
+      }
+    ]
+  },
+  "capabilities": {
+    "redis": true,
+    "redditAPI": true
+  }
+}
