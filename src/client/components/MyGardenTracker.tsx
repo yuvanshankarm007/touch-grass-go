@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { GardenPlant } from '../../shared/types';
+import { GardenPlant, Flora } from '../../shared/types';
 import { CROPS } from '../../shared/crops';
-import { Plus, Droplets, Camera, Sparkles, Share2, Calendar, CheckCircle2, ChevronRight, X } from 'lucide-react';
+import { Plus, Droplets, Camera, Sparkles, Share2, AlertCircle, Heart, CheckCircle2, Clock } from 'lucide-react';
 import { sound } from '../audio/sound';
 import confetti from 'canvas-confetti';
 import { CameraScanner } from './CameraScanner';
@@ -23,11 +23,47 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
   const [nickname, setNickname] = useState('');
   const [sownDate, setSownDate] = useState(new Date().toISOString().split('T')[0]);
 
-  // Camera & Share modals state
+  // Active modal targets
   const [activeCameraPlant, setActiveCameraPlant] = useState<GardenPlant | null>(null);
   const [activeSharePlant, setActiveSharePlant] = useState<GardenPlant | null>(null);
 
-  // Add Plant to DB
+  // Calculate plant health & watering status (Tamagotchi / Forest loop)
+  const getPlantHealth = (plant: GardenPlant, crop: Flora) => {
+    const today = new Date();
+    const lastWatered = new Date(plant.lastWateredDate || plant.sownDate);
+    const diffTime = Math.abs(today.getTime() - lastWatered.getTime());
+    const daysSinceWater = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+    const interval = crop.waterEveryDays || 3;
+    const daysRemaining = interval - daysSinceWater;
+
+    if (daysRemaining < 0) {
+      return {
+        status: 'Drooping 🍂',
+        color: 'text-amber-400 border-amber-600 bg-amber-950/60',
+        badge: 'Water Overdue!',
+        subtext: `Overdue by ${Math.abs(daysRemaining)}d • Water to revive!`,
+        urgency: 'critical'
+      };
+    } else if (daysRemaining <= 1) {
+      return {
+        status: 'Thirsty 💧',
+        color: 'text-cyan-300 border-cyan-600 bg-cyan-950/60',
+        badge: 'Water Due Soon',
+        subtext: `Watering due in ${daysRemaining === 0 ? 'today' : '1 day'}`,
+        urgency: 'warning'
+      };
+    } else {
+      return {
+        status: 'Thriving 🌿',
+        color: 'text-emerald-400 border-emerald-600 bg-emerald-950/60',
+        badge: 'Optimal Moisture',
+        subtext: `Next water due in ${daysRemaining} days`,
+        urgency: 'healthy'
+      };
+    }
+  };
+
   const handleAddPlant = async () => {
     if (!nickname.trim()) return;
     sound.playClick();
@@ -55,7 +91,6 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
     }
   };
 
-  // Water specific plant
   const handleWaterPlant = async (plantId: string) => {
     sound.playWaterDrop();
     try {
@@ -66,6 +101,7 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
       });
       const data = await res.json();
       if (data.success) {
+        confetti({ particleCount: 30, spread: 50, colors: ['#38bdf8', '#06b6d4'] });
         const updated = garden.map((p) => (p.id === plantId ? data.plant : p));
         onUpdateGarden(updated, data.streak);
       }
@@ -74,10 +110,9 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
     }
   };
 
-  // Advance milestone
   const handleAdvanceMilestone = async (plantId: string) => {
     sound.playCatchFanfare();
-    confetti({ particleCount: 60, spread: 70, origin: { y: 0.5 } });
+    confetti({ particleCount: 65, spread: 70, origin: { y: 0.5 } });
 
     try {
       const res = await fetch('/api/garden/advance', {
@@ -94,7 +129,6 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
     }
   };
 
-  // Attach camera photo to plant timeline
   const handlePhotoCaptured = async (photoUrl: string) => {
     if (!activeCameraPlant) return;
     sound.playClick();
@@ -106,7 +140,7 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
         body: JSON.stringify({
           plantId: activeCameraPlant.id,
           photoUrl,
-          note: 'Logged with Touch Grass GO Live Camera'
+          note: 'Logged with Live AR Camera'
         })
       });
       const data = await res.json();
@@ -123,16 +157,16 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
 
   return (
     <div className="p-3 sm:p-4 space-y-4 max-w-2xl mx-auto select-none">
-      {/* Header */}
+      {/* Top Header */}
       <div className="flex items-center justify-between">
         <div>
           <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400 bg-emerald-950/90 px-2.5 py-1 rounded-md border border-emerald-700/60 shadow-sm shadow-emerald-950">
-            MY REAL-WORLD GARDEN
+            NURTURE LOOP • MY GARDEN
           </span>
           <h2 className="text-xl font-black text-white mt-1.5 tracking-tight flex items-center gap-2">
-            <span>Garden Tracker</span>
+            <span>Garden Vitality</span>
             <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-700 text-emerald-300 font-bold">
-              {garden.length} Active Plants
+              {garden.length} Specimen{garden.length !== 1 ? 's' : ''}
             </span>
           </h2>
         </div>
@@ -142,7 +176,7 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
             sound.playClick();
             setShowAddModal(true);
           }}
-          className="px-3.5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs uppercase tracking-wider rounded-xl flex items-center gap-1.5 shadow-md shadow-emerald-950 cursor-pointer"
+          className="px-3.5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 text-white font-bold text-xs uppercase tracking-wider rounded-xl flex items-center gap-1.5 shadow-md shadow-emerald-950 cursor-pointer"
         >
           <Plus className="w-4 h-4" /> Add Plant
         </button>
@@ -155,6 +189,7 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
           const totalStages = crop.stages.length;
           const currentStage = crop.stages[plant.currentStageIndex] || { name: 'Growing', at: 0.5 };
           const stagePercent = Math.round(((plant.currentStageIndex + 1) / totalStages) * 100);
+          const health = getPlantHealth(plant, crop);
 
           return (
             <div
@@ -175,14 +210,19 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
                     </svg>
                   </div>
                   <div>
-                    <h3 className="text-base font-black text-white">{plant.nickname}</h3>
+                    <h3 className="text-base font-black text-white flex items-center gap-2">
+                      <span>{plant.nickname}</span>
+                      <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full border ${health.color}`}>
+                        {health.status}
+                      </span>
+                    </h3>
                     <p className="text-xs text-emerald-400 font-medium italic">
-                      {crop.name} • {crop.scientificName}
+                      {crop.name} ({crop.scientificName})
                     </p>
-                    <div className="text-[10px] text-zinc-500 flex items-center gap-2 mt-0.5">
-                      <span>Sown: {plant.sownDate}</span>
-                      <span>•</span>
-                      <span>Water: every {crop.waterEveryDays}d</span>
+                    <div className="text-[10px] text-zinc-400 flex items-center gap-2 mt-0.5">
+                      <span className="flex items-center gap-1 text-cyan-300">
+                        <Clock className="w-3 h-3" /> {health.subtext}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -205,7 +245,7 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
                   <span className="font-bold text-emerald-300 text-[11px] uppercase tracking-wider">
                     Stage {plant.currentStageIndex + 1}/{totalStages}: {currentStage.name}
                   </span>
-                  <span className="text-zinc-400 font-mono text-[11px]">{stagePercent}%</span>
+                  <span className="text-zinc-400 font-mono text-[11px]">{stagePercent}% Mature</span>
                 </div>
                 <div className="w-full h-2.5 bg-zinc-900 rounded-full overflow-hidden border border-emerald-950 p-0.5">
                   <div
@@ -215,11 +255,11 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
                 </div>
               </div>
 
-              {/* Photo Timeline Strip */}
+              {/* Photo Timeline Strip with Lifelogging */}
               {plant.photoHistory && plant.photoHistory.length > 0 && (
                 <div className="space-y-1.5">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                    Photo Timeline ({plant.photoHistory.length} logs):
+                    Pikmin-Style Growth Log ({plant.photoHistory.length} checkpoints):
                   </span>
                   <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
                     {plant.photoHistory.map((ph) => (
@@ -228,7 +268,7 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
                         className="w-16 h-16 rounded-xl overflow-hidden border border-emerald-800/80 shrink-0 relative group"
                       >
                         <img src={ph.photoUrl} alt="log" className="w-full h-full object-cover" />
-                        <span className="absolute bottom-0 inset-x-0 bg-black/70 text-[8px] text-center text-zinc-300 font-mono truncate px-0.5">
+                        <span className="absolute bottom-0 inset-x-0 bg-black/75 text-[8px] text-center text-zinc-200 font-mono truncate px-0.5">
                           {ph.date.slice(5)}
                         </span>
                       </div>
@@ -239,34 +279,35 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
 
               {/* Interactive Control Buttons */}
               <div className="grid grid-cols-3 gap-2 pt-1 text-xs">
-                {/* Water Button */}
                 <button
                   onClick={() => handleWaterPlant(plant.id)}
-                  className="py-2.5 px-2 bg-gradient-to-r from-cyan-900/60 to-cyan-950/80 hover:from-cyan-800/80 hover:to-cyan-900 border border-cyan-700/60 text-cyan-200 rounded-xl font-bold flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-95 shadow-sm"
+                  className={`py-2.5 px-2 rounded-xl font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-95 shadow-md ${
+                    health.urgency === 'critical'
+                      ? 'bg-amber-600 hover:bg-amber-500 text-white animate-pulse'
+                      : 'bg-gradient-to-r from-cyan-900/70 to-cyan-950 border border-cyan-700/60 text-cyan-200 hover:border-cyan-400'
+                  }`}
                 >
-                  <Droplets className="w-4 h-4 text-cyan-400" />
+                  <Droplets className="w-3.5 h-3.5 text-cyan-300 fill-cyan-300" />
                   <span>Water Plant</span>
                 </button>
 
-                {/* Advance Milestone Button */}
                 <button
                   onClick={() => handleAdvanceMilestone(plant.id)}
                   disabled={plant.currentStageIndex >= totalStages - 1}
-                  className="py-2.5 px-2 bg-gradient-to-r from-emerald-900/60 to-emerald-950/80 hover:from-emerald-800/80 hover:to-emerald-900 border border-emerald-700/60 text-emerald-200 rounded-xl font-bold flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-95 disabled:opacity-40"
+                  className="py-2.5 px-2 bg-gradient-to-r from-emerald-900/70 to-emerald-950 border border-emerald-700/60 text-emerald-200 hover:border-emerald-400 rounded-xl font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-95 disabled:opacity-40"
                 >
-                  <Sparkles className="w-4 h-4 text-emerald-400" />
+                  <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
                   <span>Next Stage</span>
                 </button>
 
-                {/* Snap Camera Photo Button */}
                 <button
                   onClick={() => {
                     sound.playClick();
                     setActiveCameraPlant(plant);
                   }}
-                  className="py-2.5 px-2 bg-gradient-to-r from-zinc-900 to-zinc-950 hover:from-zinc-800 border border-zinc-700 text-zinc-200 rounded-xl font-bold flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-95"
+                  className="py-2.5 px-2 bg-zinc-900 hover:bg-zinc-850 border border-zinc-700 hover:border-teal-500 text-zinc-200 rounded-xl font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-95"
                 >
-                  <Camera className="w-4 h-4 text-teal-400" />
+                  <Camera className="w-3.5 h-3.5 text-teal-400" />
                   <span>Snap Photo</span>
                 </button>
               </div>
@@ -283,7 +324,7 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
             </p>
             <button
               onClick={() => setShowAddModal(true)}
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl"
+              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl cursor-pointer"
             >
               Add First Plant
             </button>
@@ -295,13 +336,6 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
       {showAddModal && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
           <div className="bg-zinc-950 border-2 border-emerald-700/80 rounded-3xl max-w-md w-full p-6 relative shadow-2xl">
-            <button
-              onClick={() => setShowAddModal(false)}
-              className="absolute top-4 right-4 p-2 rounded-full bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800"
-            >
-              <X className="w-4 h-4" />
-            </button>
-
             <h3 className="text-base font-black text-white">Add Plant to Garden</h3>
             <p className="text-xs text-zinc-400 mt-0.5">Track real milestones, watering due dates, and photo logs</p>
 
@@ -329,7 +363,7 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. Basil Buddy, Balcony Tomato..."
+                  placeholder="e.g. Monty the Monstera, Balcony Tomato..."
                   value={nickname}
                   onChange={(e) => setNickname(e.target.value)}
                   className="w-full bg-zinc-900 border border-emerald-900/60 rounded-xl px-3 py-2 text-sm text-white font-medium focus:outline-none focus:border-emerald-500"
@@ -349,13 +383,21 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
               </div>
             </div>
 
-            <button
-              onClick={handleAddPlant}
-              disabled={!nickname.trim()}
-              className="w-full mt-5 py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 text-white font-black text-xs uppercase tracking-wider rounded-xl shadow-lg shadow-emerald-950 disabled:opacity-40 cursor-pointer"
-            >
-              Add to My Garden (+40 XP)
-            </button>
+            <div className="mt-5 flex gap-2">
+              <button
+                onClick={() => setShowAddModal(false)}
+                className="flex-1 py-3 bg-zinc-900 border border-zinc-700 text-zinc-300 font-bold text-xs uppercase tracking-wider rounded-xl cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleAddPlant}
+                disabled={!nickname.trim()}
+                className="flex-1 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 text-white font-black text-xs uppercase tracking-wider rounded-xl shadow-lg shadow-emerald-950 disabled:opacity-40 cursor-pointer"
+              >
+                Add Plant (+40 XP)
+              </button>
+            </div>
           </div>
         </div>
       )}

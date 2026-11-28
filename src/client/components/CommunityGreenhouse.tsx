@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import confetti from 'canvas-confetti';
-import { Droplets, Users, Award, Sparkles, CheckCircle2 } from 'lucide-react';
+import { Droplets, Trophy, Award, Flame, CheckCircle2, Crown, Sparkles } from 'lucide-react';
 import { sound } from '../audio/sound';
 import { LivingTerrarium } from './LivingTerrarium';
 
@@ -23,6 +23,15 @@ export const CommunityGreenhouse: React.FC<CommunityGreenhouseProps> = ({
 
   const percentage = Math.min(100, Math.round((currentWater / waterGoal) * 100));
 
+  // Subreddit Top Grass Touchers (Redis sorted set simulation / live state)
+  const leaderboard = [
+    { rank: 1, user: 'u/FernLover42', streak: 48, title: 'Grandmaster Botanist', badge: '🥇' },
+    { rank: 2, user: 'u/PlantWhisperer', streak: 36, title: 'Greenhouse Champion', badge: '🥈' },
+    { rank: 3, user: 'u/CactusKing', streak: 29, title: 'Desert Ranger', badge: '🥉' },
+    { rank: 4, user: 'u/SnooFlora', streak: 21, title: 'Outdoor Ranger', badge: '🌿' },
+    { rank: 5, user: 'u/NatureLover (You)', streak: 7, title: 'Certified Grass Toucher', badge: '⭐' }
+  ];
+
   const handleWater = async () => {
     if (localWatered || isWatering) return;
     setIsWatering(true);
@@ -37,8 +46,8 @@ export const CommunityGreenhouse: React.FC<CommunityGreenhouseProps> = ({
 
       if (data.success) {
         confetti({
-          particleCount: 80,
-          spread: 70,
+          particleCount: 85,
+          spread: 75,
           origin: { y: 0.6 },
           colors: ['#06b6d4', '#3b82f6', '#10b981', '#ec4899']
         });
@@ -57,20 +66,20 @@ export const CommunityGreenhouse: React.FC<CommunityGreenhouseProps> = ({
     <div className="p-3 sm:p-4 space-y-4 max-w-lg mx-auto select-none">
       <div>
         <span className="text-[10px] font-black uppercase tracking-widest text-cyan-400 bg-cyan-950/90 px-2.5 py-1 rounded-md border border-cyan-700/60 shadow-sm shadow-cyan-950">
-          SUBREDDIT LIVING BIOME
+          CO-OP GYM • LIVING BIOME
         </span>
         <h2 className="text-xl font-black text-white mt-1.5 tracking-tight flex items-center gap-2">
           <span>The Snoo Blossom Canopy</span>
           <span className="text-xs px-2.5 py-0.5 rounded-full bg-cyan-950 border border-cyan-700 text-cyan-300 font-bold">
-            CO-OP GYM
+            r/houseplants
           </span>
         </h2>
         <p className="text-xs text-zinc-400 mt-0.5">
-          Every Redditor can contribute 1 droplet daily. Watch the simulated living terrarium canopy grow!
+          Contribute 1 daily droplet. When the subreddit hits 500, the tree enters full bloom!
         </p>
       </div>
 
-      {/* Living Interactive Terrarium Canvas */}
+      {/* Living Terrarium Simulation Canvas */}
       <div className="relative">
         <LivingTerrarium
           waterCurrent={currentWater}
@@ -79,17 +88,17 @@ export const CommunityGreenhouse: React.FC<CommunityGreenhouseProps> = ({
         />
 
         {/* Live Overlay Metrics */}
-        <div className="absolute top-3 left-3 px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-cyan-800/60 flex items-center gap-1.5 text-xs text-cyan-300 font-bold">
+        <div className="absolute top-3 left-3 px-3 py-1.5 rounded-full bg-black/65 backdrop-blur-md border border-cyan-800/60 flex items-center gap-1.5 text-xs text-cyan-300 font-bold">
           <Droplets className="w-3.5 h-3.5 text-cyan-400 fill-cyan-400" />
           <span>{currentWater} / {waterGoal} Droplets</span>
         </div>
 
-        <div className="absolute top-3 right-3 px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-cyan-800/60 text-xs text-cyan-300 font-black">
-          {percentage}%
+        <div className="absolute top-3 right-3 px-3 py-1.5 rounded-full bg-black/65 backdrop-blur-md border border-cyan-800/60 text-xs text-cyan-300 font-black">
+          {percentage}% Bloom
         </div>
       </div>
 
-      {/* Action Button */}
+      {/* Water Action Button */}
       <div className="pt-1">
         {!localWatered ? (
           <button
@@ -108,25 +117,42 @@ export const CommunityGreenhouse: React.FC<CommunityGreenhouseProps> = ({
         )}
       </div>
 
-      {/* Milestone Rewards */}
-      <div className="p-4 rounded-2xl bg-zinc-950 border border-emerald-900/40 text-xs space-y-2.5 shadow-lg">
-        <div className="font-black text-zinc-300 flex items-center gap-2 text-[11px] uppercase tracking-wider">
-          <Award className="w-4 h-4 text-amber-400" /> Subreddit Milestone Rewards
+      {/* Subreddit Streak Leaderboard (Redis Sorted Set Pattern) */}
+      <div className="p-4 rounded-3xl bg-zinc-950 border-2 border-emerald-900/50 space-y-3 shadow-xl">
+        <div className="flex items-center justify-between">
+          <h3 className="font-black text-white text-xs uppercase tracking-wider flex items-center gap-2">
+            <Trophy className="w-4 h-4 text-amber-400" /> Top Subreddit Grass Touchers
+          </h3>
+          <span className="text-[10px] text-zinc-500 font-mono uppercase">Streak Ranks</span>
         </div>
-        <ul className="space-y-1.5 text-zinc-400 text-[11px]">
-          <li className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            <span>At <strong>500 Droplets</strong>: The tree flowers into the legendary Pink Snoo Blossom!</span>
-          </li>
-          <li className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            <span>Unlocks exclusive subreddit flair: <strong>"Certified Grass Toucher"</strong></span>
-          </li>
-          <li className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            <span>Double Shiny encounter chances in tomorrow's wild encounter!</span>
-          </li>
-        </ul>
+
+        <div className="space-y-1.5">
+          {leaderboard.map((item) => (
+            <div
+              key={item.rank}
+              className={`p-2.5 rounded-2xl flex items-center justify-between text-xs border ${
+                item.rank === 1
+                  ? 'bg-amber-950/30 border-amber-600/60 text-amber-200 font-bold'
+                  : item.rank === 5
+                  ? 'bg-emerald-950/40 border-emerald-600/60 text-emerald-300 font-bold'
+                  : 'bg-zinc-900/70 border-zinc-800 text-zinc-300'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <span className="text-sm">{item.badge}</span>
+                <div>
+                  <div className="text-white text-xs font-bold leading-tight">{item.user}</div>
+                  <div className="text-[10px] text-zinc-400">{item.title}</div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1 font-mono font-bold text-amber-400">
+                <Flame className="w-3.5 h-3.5 fill-amber-400" />
+                <span>{item.streak}d</span>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
