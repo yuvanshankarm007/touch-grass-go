@@ -28,17 +28,35 @@ export interface Flora {
   tempMax: number;
   waterEveryDays: number;
   redditLore: string;
-  icon: string; // Lucide icon key or emoji representation
-  silhouetteSvgPath: string; // SVG vector path for the "Who's that plant?" silhouette
+  icon: string;
+  silhouetteSvgPath: string;
   color: string;
   stages: GrowthStage[];
   problems: CropProblem[];
 }
 
+export interface PlantPhotoLog {
+  id: string;
+  date: string;
+  photoUrl: string;
+  stageName: string;
+  note?: string;
+}
+
+export interface GardenPlant {
+  id: string;
+  cropId: string;
+  nickname: string;
+  sownDate: string; // YYYY-MM-DD
+  currentStageIndex: number;
+  lastWateredDate: string; // YYYY-MM-DD
+  photoHistory: PlantPhotoLog[];
+}
+
 export interface UserGameState {
   userId: string;
   username: string;
-  dexUnlocked: string[]; // array of flora IDs caught
+  dexUnlocked: string[];
   streakCount: number;
   lastCheckinDate: string | null;
   totalCheckins: number;
@@ -49,6 +67,7 @@ export interface UserGameState {
     form: 'Seed' | 'Sprout' | 'Seedling' | 'Bud' | 'Subreddit Blossom';
   };
   badges: string[];
+  garden: GardenPlant[];
 }
 
 export interface CommunityGreenhouseState {

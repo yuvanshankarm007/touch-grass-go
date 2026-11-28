@@ -1,18 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import { Header } from './components/Header';
 import { EncounterStage } from './components/EncounterStage';
+import { MyGardenTracker } from './components/MyGardenTracker';
 import { PlantDexGrid } from './components/PlantDexGrid';
 import { CommunityGreenhouse } from './components/CommunityGreenhouse';
 import { SnooSprout } from './components/SnooSprout';
+import { CameraScanner } from './components/CameraScanner';
 import { sound } from './audio/sound';
-import { Sparkles, BookOpen, Droplets, Heart } from 'lucide-react';
+import { Sparkles, Sprout, BookOpen, Droplets, Heart } from 'lucide-react';
+import { Flora, GardenPlant } from '../shared/types';
+import { CROPS } from '../shared/crops';
 
 export const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'encounter' | 'dex' | 'greenhouse' | 'sprout'>('encounter');
+  const [activeTab, setActiveTab] = useState<'encounter' | 'garden' | 'dex' | 'greenhouse' | 'sprout'>('encounter');
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [loading, setLoading] = useState(true);
 
   const [gameState, setGameState] = useState<any>(null);
+  const [showLiveCamera, setShowLiveCamera] = useState(false);
 
   useEffect(() => {
     async function loadGame() {
@@ -46,6 +51,35 @@ export const App: React.FC = () => {
       dailyChallenge: {
         ...prev.dailyChallenge,
         hasSolvedToday: true
+      }
+    }));
+  };
+
+  const handleCaptureFromCamera = (photoUrl: string, flora: Flora) => {
+    if (!gameState) return;
+    handleSolved(flora.id);
+
+    // Also auto-add to garden if user wants or just register in Dex
+    setGameState((prev: any) => ({
+      ...prev,
+      user: {
+        ...prev.user,
+        dexCount: prev.user.dexCount + (prev.user.unlockedIds.includes(flora.id) ? 0 : 1),
+        unlockedIds: Array.from(new Set([...prev.user.unlockedIds, flora.id])),
+        streak: prev.user.streak + 1
+      }
+    }));
+    setShowLiveCamera(false);
+  };
+
+  const handleUpdateGarden = (newGarden: GardenPlant[], newStreak?: number) => {
+    if (!gameState) return;
+    setGameState((prev: any) => ({
+      ...prev,
+      user: {
+        ...prev.user,
+        garden: newGarden,
+        streak: newStreak !== undefined ? newStreak : prev.user.streak
       }
     }));
   };
@@ -96,6 +130,7 @@ export const App: React.FC = () => {
         totalFlora={gameState.user.totalFlora}
         soundEnabled={soundEnabled}
         onToggleSound={handleToggleSound}
+        onOpenLiveCamera={() => setShowLiveCamera(true)}
         onQuickCheckin={() => {
           setActiveTab('sprout');
           sound.playClick();
@@ -108,6 +143,14 @@ export const App: React.FC = () => {
           <EncounterStage
             challenge={gameState.dailyChallenge}
             onSolved={handleSolved}
+          />
+        )}
+
+        {activeTab === 'garden' && (
+          <MyGardenTracker
+            garden={gameState.user.garden || []}
+            streak={gameState.user.streak}
+            onUpdateGarden={handleUpdateGarden}
           />
         )}
 
@@ -136,19 +179,32 @@ export const App: React.FC = () => {
         )}
       </main>
 
-      {/* Bottom Sticky Arcade Tab Navigation */}
-      <nav className="fixed bottom-0 left-0 right-0 max-w-2xl mx-auto border-t border-emerald-900/60 bg-emerald-950/90 backdrop-blur-xl px-4 py-2.5 flex justify-around items-center z-40">
+      {/* Bottom Sticky Arcade Tab Navigation (5 Tabs) */}
+      <nav className="fixed bottom-0 left-0 right-0 max-w-2xl mx-auto border-t border-emerald-900/60 bg-emerald-950/90 backdrop-blur-xl px-2 py-2 flex justify-around items-center z-40">
         <button
           onClick={() => {
             sound.playClick();
             setActiveTab('encounter');
           }}
-          className={`flex flex-col items-center gap-1 text-[11px] font-black uppercase tracking-wider transition cursor-pointer ${
+          className={`flex flex-col items-center gap-1 text-[10px] font-black uppercase tracking-wider transition cursor-pointer ${
             activeTab === 'encounter' ? 'text-emerald-400 scale-105' : 'text-zinc-500 hover:text-zinc-300'
           }`}
         >
-          <Sparkles className="w-5 h-5" />
-          <span>Encounter</span>
+          <Sparkles className="w-4 h-4" />
+          <span>Wild</span>
+        </button>
+
+        <button
+          onClick={() => {
+            sound.playClick();
+            setActiveTab('garden');
+          }}
+          className={`flex flex-col items-center gap-1 text-[10px] font-black uppercase tracking-wider transition cursor-pointer ${
+            activeTab === 'garden' ? 'text-emerald-400 scale-105' : 'text-zinc-500 hover:text-zinc-300'
+          }`}
+        >
+          <Sprout className="w-4 h-4" />
+          <span>Garden</span>
         </button>
 
         <button
@@ -156,11 +212,11 @@ export const App: React.FC = () => {
             sound.playClick();
             setActiveTab('dex');
           }}
-          className={`flex flex-col items-center gap-1 text-[11px] font-black uppercase tracking-wider transition cursor-pointer ${
+          className={`flex flex-col items-center gap-1 text-[10px] font-black uppercase tracking-wider transition cursor-pointer ${
             activeTab === 'dex' ? 'text-emerald-400 scale-105' : 'text-zinc-500 hover:text-zinc-300'
           }`}
         >
-          <BookOpen className="w-5 h-5" />
+          <BookOpen className="w-4 h-4" />
           <span>PlantDex</span>
         </button>
 
@@ -169,12 +225,12 @@ export const App: React.FC = () => {
             sound.playClick();
             setActiveTab('greenhouse');
           }}
-          className={`flex flex-col items-center gap-1 text-[11px] font-black uppercase tracking-wider transition cursor-pointer ${
+          className={`flex flex-col items-center gap-1 text-[10px] font-black uppercase tracking-wider transition cursor-pointer ${
             activeTab === 'greenhouse' ? 'text-emerald-400 scale-105' : 'text-zinc-500 hover:text-zinc-300'
           }`}
         >
-          <Droplets className="w-5 h-5" />
-          <span>Greenhouse</span>
+          <Droplets className="w-4 h-4" />
+          <span>Biomes</span>
         </button>
 
         <button
@@ -182,14 +238,22 @@ export const App: React.FC = () => {
             sound.playClick();
             setActiveTab('sprout');
           }}
-          className={`flex flex-col items-center gap-1 text-[11px] font-black uppercase tracking-wider transition cursor-pointer ${
+          className={`flex flex-col items-center gap-1 text-[10px] font-black uppercase tracking-wider transition cursor-pointer ${
             activeTab === 'sprout' ? 'text-emerald-400 scale-105' : 'text-zinc-500 hover:text-zinc-300'
           }`}
         >
-          <Heart className="w-5 h-5" />
+          <Heart className="w-4 h-4" />
           <span>Sprout</span>
         </button>
       </nav>
+
+      {/* Global Live Camera Scanner Modal */}
+      {showLiveCamera && (
+        <CameraScanner
+          onCapturePlant={handleCaptureFromCamera}
+          onClose={() => setShowLiveCamera(false)}
+        />
+      )}
     </div>
   );
 };

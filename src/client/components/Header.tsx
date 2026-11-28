@@ -1,5 +1,5 @@
 import React from 'react';
-import { Flame, BookOpen, Volume2, VolumeX, Sparkles } from 'lucide-react';
+import { Flame, BookOpen, Volume2, VolumeX, Camera, Sprout } from 'lucide-react';
 import { sound } from '../audio/sound';
 
 interface HeaderProps {
@@ -9,6 +9,7 @@ interface HeaderProps {
   totalFlora: number;
   soundEnabled: boolean;
   onToggleSound: () => void;
+  onOpenLiveCamera: () => void;
   onQuickCheckin: () => void;
 }
 
@@ -18,35 +19,49 @@ export const Header: React.FC<HeaderProps> = ({
   totalFlora,
   soundEnabled,
   onToggleSound,
+  onOpenLiveCamera,
   onQuickCheckin
 }) => {
   return (
-    <header className="border-b border-emerald-900/40 bg-emerald-950/40 backdrop-blur px-4 py-3 flex items-center justify-between">
-      <div className="flex items-center gap-2">
-        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-green-700 flex items-center justify-center shadow-lg shadow-emerald-900/50">
-          <span className="text-lg">🌱</span>
+    <header className="border-b border-emerald-900/50 bg-emerald-950/70 backdrop-blur-xl px-3.5 py-3 flex items-center justify-between z-30 sticky top-0">
+      <div className="flex items-center gap-2.5">
+        <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-400 to-green-700 flex items-center justify-center shadow-lg shadow-emerald-950">
+          <span className="text-base">🌱</span>
         </div>
         <div>
-          <h1 className="font-bold text-sm tracking-tight text-white flex items-center gap-1.5">
-            TOUCH GRASS <span className="text-emerald-400 font-black text-xs px-1.5 py-0.5 rounded bg-emerald-950 border border-emerald-800">GO</span>
+          <h1 className="font-black text-sm tracking-tight text-white flex items-center gap-1.5">
+            TOUCH GRASS <span className="text-emerald-400 font-black text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 border border-emerald-700">GO</span>
           </h1>
-          <p className="text-[10px] text-emerald-300/70">The Reddit PlantDex</p>
+          <p className="text-[10px] text-emerald-400/80 font-medium">AR Reddit PlantDex</p>
         </div>
       </div>
 
       <div className="flex items-center gap-2">
+        {/* Live AR Camera Scanner Button */}
+        <button
+          onClick={() => {
+            sound.playImpact();
+            onOpenLiveCamera();
+          }}
+          className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-xs font-bold shadow-md shadow-emerald-950 hover:from-emerald-500 hover:to-teal-500 transition cursor-pointer"
+          title="Open live camera to scan plants"
+        >
+          <Camera className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">AR Scan</span>
+        </button>
+
         {/* Streak Badge */}
         <div 
           onClick={onQuickCheckin}
-          title="Click to log real outdoor check-in"
-          className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-500/20 to-orange-500/20 border border-amber-500/40 text-amber-300 text-xs font-semibold cursor-pointer hover:border-amber-400 transition"
+          title="Click to view outdoor streak"
+          className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-gradient-to-r from-amber-500/20 to-orange-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold cursor-pointer hover:border-amber-400 transition"
         >
           <Flame className="w-3.5 h-3.5 text-amber-400 fill-amber-400 animate-pulse" />
-          <span>{streak}d Streak</span>
+          <span>{streak}d</span>
         </div>
 
         {/* PlantDex Progress */}
-        <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-900/30 border border-emerald-700/40 text-emerald-300 text-xs font-medium">
+        <div className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-emerald-900/40 border border-emerald-700/50 text-emerald-300 text-xs font-bold">
           <BookOpen className="w-3.5 h-3.5 text-emerald-400" />
           <span>{dexCount}/{totalFlora}</span>
         </div>
@@ -57,7 +72,7 @@ export const Header: React.FC<HeaderProps> = ({
             sound.playClick();
             onToggleSound();
           }}
-          className="p-1.5 rounded-lg bg-emerald-900/30 border border-emerald-800/50 text-emerald-300 hover:text-white transition"
+          className="p-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-300 hover:text-white transition cursor-pointer"
           title={soundEnabled ? 'Mute sounds' : 'Enable sounds'}
         >
           {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5 text-zinc-500" />}
