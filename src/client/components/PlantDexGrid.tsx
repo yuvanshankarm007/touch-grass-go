@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { CROPS } from '../../shared/crops';
-import { Flora, FloraRarity } from '../../shared/types';
-import { Lock, Sun, Droplets, Thermometer, ShieldAlert, X, Sparkles } from 'lucide-react';
-import { sound } from '../audio/sound';
+import { Flora } from '../../shared/types';
+import { HoloCard } from './HoloCard';
+import { Sun, Droplets, Thermometer, ShieldAlert, X, Sparkles, Sprout } from 'lucide-react';
 
 interface PlantDexGridProps {
   unlockedIds: string[];
@@ -19,30 +19,19 @@ export const PlantDexGrid: React.FC<PlantDexGridProps> = ({ unlockedIds }) => {
     return c.category === categoryFilter;
   });
 
-  const getRarityBadge = (rarity: FloraRarity) => {
-    switch (rarity) {
-      case 'Legendary':
-        return 'bg-purple-950/80 text-purple-300 border-purple-600';
-      case 'Rare':
-        return 'bg-amber-950/80 text-amber-300 border-amber-600';
-      case 'Uncommon':
-        return 'bg-cyan-950/80 text-cyan-300 border-cyan-700';
-      default:
-        return 'bg-emerald-950/80 text-emerald-300 border-emerald-800';
-    }
-  };
-
   return (
-    <div className="p-4 space-y-4 max-w-2xl mx-auto">
+    <div className="p-3 sm:p-4 space-y-4 max-w-2xl mx-auto select-none">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-bold text-white flex items-center gap-1.5">
+          <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400 bg-emerald-950/90 px-2.5 py-1 rounded-md border border-emerald-700/60 shadow-sm shadow-emerald-950">
+            BOTANICAL POKÉDEX
+          </span>
+          <h2 className="text-xl font-black text-white mt-1.5 tracking-tight flex items-center gap-2">
             <span>PlantDex Collection</span>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-800 text-emerald-400 font-normal">
+            <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-700 text-emerald-300 font-bold">
               {unlockedIds.length} / {CROPS.length} Discovered
             </span>
           </h2>
-          <p className="text-xs text-zinc-400">Identify daily wild plants or log outdoor check-ins to unlock entries.</p>
         </div>
       </div>
 
@@ -51,14 +40,11 @@ export const PlantDexGrid: React.FC<PlantDexGridProps> = ({ unlockedIds }) => {
         {categories.map((cat) => (
           <button
             key={cat}
-            onClick={() => {
-              sound.playClick();
-              setCategoryFilter(cat);
-            }}
-            className={`px-3 py-1 rounded-full whitespace-nowrap transition cursor-pointer ${
+            onClick={() => setCategoryFilter(cat)}
+            className={`px-3 py-1.5 rounded-xl font-bold uppercase tracking-wider text-[10px] whitespace-nowrap transition cursor-pointer ${
               categoryFilter === cat
-                ? 'bg-emerald-600 text-white font-semibold shadow-sm shadow-emerald-900'
-                : 'bg-emerald-950/40 text-emerald-300/80 hover:bg-emerald-900/40 border border-emerald-900/60'
+                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-900 border border-emerald-400'
+                : 'bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800'
             }`}
           >
             {cat}
@@ -66,135 +52,91 @@ export const PlantDexGrid: React.FC<PlantDexGridProps> = ({ unlockedIds }) => {
         ))}
       </div>
 
-      {/* Grid of Cards */}
+      {/* Grid of 3D Tilt Holographic Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        {filteredCrops.map((crop) => {
-          const isCaught = unlockedIds.includes(crop.id);
-          return (
-            <div
-              key={crop.id}
-              onClick={() => {
-                sound.playClick();
-                setSelectedCrop(crop);
-              }}
-              className={`relative rounded-2xl p-3.5 border transition cursor-pointer flex flex-col items-center justify-between text-center overflow-hidden min-h-[160px] ${
-                isCaught
-                  ? 'bg-gradient-to-b from-emerald-950/60 to-zinc-950/80 border-emerald-800/60 hover:border-emerald-500 hover:shadow-lg hover:shadow-emerald-950/50'
-                  : 'bg-zinc-950/60 border-zinc-900 opacity-60 hover:opacity-80'
-              }`}
-            >
-              {/* Rarity Tag */}
-              <div className="w-full flex items-center justify-between text-[10px]">
-                <span className={`px-1.5 py-0.5 rounded border font-semibold ${getRarityBadge(crop.rarity)}`}>
-                  {crop.rarity}
-                </span>
-                <span className="text-zinc-500 font-mono">#{crop.id.slice(0, 3).toUpperCase()}</span>
-              </div>
-
-              {/* Silhouette / Plant Art */}
-              <div className="w-16 h-16 my-2 flex items-center justify-center">
-                {isCaught ? (
-                  <svg viewBox="0 0 100 110" className="w-full h-full drop-shadow-md">
-                    <path
-                      d={crop.silhouetteSvgPath}
-                      fill={crop.color}
-                      stroke="#ecfdf5"
-                      strokeWidth="1.2"
-                    />
-                  </svg>
-                ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center text-zinc-600">
-                    <Lock className="w-6 h-6 mb-1" />
-                    <span className="text-[10px]">Locked</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Name & Classification */}
-              <div className="w-full">
-                <div className="text-xs font-bold text-white truncate">
-                  {isCaught ? crop.name : '???'}
-                </div>
-                <div className="text-[10px] text-zinc-400 italic truncate">
-                  {isCaught ? crop.scientificName : 'Undiscovered'}
-                </div>
-              </div>
-            </div>
-          );
-        })}
+        {filteredCrops.map((crop) => (
+          <HoloCard
+            key={crop.id}
+            crop={crop}
+            isUnlocked={unlockedIds.includes(crop.id)}
+            onClick={() => setSelectedCrop(crop)}
+          />
+        ))}
       </div>
 
       {/* Modal Details View */}
       {selectedCrop && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-zinc-950 border border-emerald-800/80 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 relative shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-zinc-950 border-2 border-emerald-700/80 rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 relative shadow-2xl animate-in fade-in zoom-in-95 duration-200">
             <button
               onClick={() => setSelectedCrop(null)}
-              className="absolute top-4 right-4 p-1.5 rounded-full bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800"
+              className="absolute top-4 right-4 p-2 rounded-full bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800 transition"
             >
               <X className="w-4 h-4" />
             </button>
 
             {/* Header info */}
-            <div className="flex items-center gap-3">
-              <div className="w-16 h-16 rounded-xl bg-emerald-950/80 border border-emerald-800 flex items-center justify-center p-2">
-                <svg viewBox="0 0 100 110" className="w-full h-full">
+            <div className="flex items-center gap-4">
+              <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-emerald-950 to-zinc-950 border border-emerald-600 flex items-center justify-center p-3 shadow-lg shadow-emerald-950/60">
+                <svg viewBox="0 0 100 110" className="w-full h-full drop-shadow-md">
                   <path
                     d={selectedCrop.silhouetteSvgPath}
                     fill={unlockedIds.includes(selectedCrop.id) ? selectedCrop.color : '#04170d'}
                     stroke={unlockedIds.includes(selectedCrop.id) ? '#ecfdf5' : '#10b981'}
-                    strokeWidth="1.5"
+                    strokeWidth="1.6"
                   />
                 </svg>
               </div>
               <div>
-                <span className={`text-[10px] px-2 py-0.5 rounded border font-semibold ${getRarityBadge(selectedCrop.rarity)}`}>
+                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-700 text-emerald-300">
                   {selectedCrop.rarity} • {selectedCrop.category}
                 </span>
-                <h3 className="text-base font-bold text-white mt-1">{selectedCrop.name}</h3>
+                <h3 className="text-lg font-black text-white mt-1">{selectedCrop.name}</h3>
                 <p className="text-xs text-emerald-400 italic">{selectedCrop.scientificName}</p>
               </div>
             </div>
 
             {/* Lore */}
-            <div className="mt-4 p-3 rounded-xl bg-emerald-950/30 border border-emerald-900/60 text-xs text-emerald-200">
-              <p className="italic">"{selectedCrop.redditLore}"</p>
+            <div className="mt-4 p-3.5 rounded-2xl bg-emerald-950/40 border border-emerald-800/40 text-xs text-emerald-200">
+              <p className="italic leading-relaxed">"{selectedCrop.redditLore}"</p>
             </div>
 
-            {/* Growing requirements from crops.json */}
+            {/* Botanical requirements */}
             <div className="mt-4 space-y-2 text-xs">
-              <h4 className="font-bold text-zinc-300 uppercase tracking-wider text-[10px]">Botanical Requirements (crops.json)</h4>
-              
+              <h4 className="font-black text-zinc-400 uppercase tracking-widest text-[10px]">
+                Care Specifications (crops.json)
+              </h4>
+
               <div className="grid grid-cols-2 gap-2">
-                <div className="p-2.5 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center gap-2">
-                  <Sun className="w-4 h-4 text-amber-400" />
+                <div className="p-3 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center gap-2.5">
+                  <Sun className="w-4 h-4 text-amber-400 shrink-0" />
                   <div>
-                    <div className="text-[10px] text-zinc-400">Sunlight</div>
-                    <div className="font-medium text-white">{selectedCrop.sun}</div>
+                    <div className="text-[10px] text-zinc-500 font-semibold uppercase">Sunlight</div>
+                    <div className="font-bold text-white text-[11px]">{selectedCrop.sun}</div>
                   </div>
                 </div>
 
-                <div className="p-2.5 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center gap-2">
-                  <Droplets className="w-4 h-4 text-cyan-400" />
+                <div className="p-3 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center gap-2.5">
+                  <Droplets className="w-4 h-4 text-cyan-400 shrink-0" />
                   <div>
-                    <div className="text-[10px] text-zinc-400">Watering</div>
-                    <div className="font-medium text-white">Every {selectedCrop.waterEveryDays} days</div>
+                    <div className="text-[10px] text-zinc-500 font-semibold uppercase">Watering</div>
+                    <div className="font-bold text-white text-[11px]">Every {selectedCrop.waterEveryDays} days</div>
                   </div>
                 </div>
 
-                <div className="p-2.5 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center gap-2">
-                  <Thermometer className="w-4 h-4 text-rose-400" />
+                <div className="p-3 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center gap-2.5">
+                  <Thermometer className="w-4 h-4 text-rose-400 shrink-0" />
                   <div>
-                    <div className="text-[10px] text-zinc-400">Optimal Temp</div>
-                    <div className="font-medium text-white">{selectedCrop.tempMin}°C - {selectedCrop.tempMax}°C</div>
+                    <div className="text-[10px] text-zinc-500 font-semibold uppercase">Optimal Temp</div>
+                    <div className="font-bold text-white text-[11px]">{selectedCrop.tempMin}°C - {selectedCrop.tempMax}°C</div>
                   </div>
                 </div>
 
-                <div className="p-2.5 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-emerald-400" />
+                <div className="p-3 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center gap-2.5">
+                  <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
                   <div>
-                    <div className="text-[10px] text-zinc-400">Harvest / Mature</div>
-                    <div className="font-medium text-white">{selectedCrop.daysToHarvest} days</div>
+                    <div className="text-[10px] text-zinc-500 font-semibold uppercase">Days to Harvest</div>
+                    <div className="font-bold text-white text-[11px]">{selectedCrop.daysToHarvest} days</div>
                   </div>
                 </div>
               </div>
@@ -203,29 +145,31 @@ export const PlantDexGrid: React.FC<PlantDexGridProps> = ({ unlockedIds }) => {
             {/* Growth Stages */}
             {selectedCrop.stages && selectedCrop.stages.length > 0 && (
               <div className="mt-4 text-xs">
-                <h4 className="font-bold text-zinc-300 uppercase tracking-wider text-[10px] mb-2">Milestone Stages</h4>
-                <div className="flex gap-1 overflow-x-auto pb-1">
+                <h4 className="font-black text-zinc-400 uppercase tracking-widest text-[10px] mb-2">
+                  Growth Milestones
+                </h4>
+                <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
                   {selectedCrop.stages.map((stg, i) => (
-                    <div key={i} className="px-2.5 py-1.5 rounded-lg bg-emerald-950/40 border border-emerald-900/60 whitespace-nowrap text-center">
-                      <div className="text-[10px] text-emerald-400 font-semibold">{Math.round(stg.at * 100)}%</div>
-                      <div className="text-zinc-200 font-medium text-[11px]">{stg.name}</div>
+                    <div key={i} className="px-3 py-2 rounded-xl bg-emerald-950/60 border border-emerald-800/80 whitespace-nowrap text-center">
+                      <div className="text-[10px] text-emerald-400 font-black">{Math.round(stg.at * 100)}%</div>
+                      <div className="text-zinc-200 font-semibold text-[11px]">{stg.name}</div>
                     </div>
                   ))}
                 </div>
               </div>
             )}
 
-            {/* Common Problems & Fixes */}
+            {/* Plant Doctor Diagnostics */}
             {selectedCrop.problems && selectedCrop.problems.length > 0 && (
               <div className="mt-4 text-xs">
-                <h4 className="font-bold text-zinc-300 uppercase tracking-wider text-[10px] mb-1.5 flex items-center gap-1">
-                  <ShieldAlert className="w-3.5 h-3.5 text-amber-400" /> Plant Doctor Diagnostic
+                <h4 className="font-black text-zinc-400 uppercase tracking-widest text-[10px] mb-2 flex items-center gap-1.5">
+                  <ShieldAlert className="w-4 h-4 text-amber-400" /> Plant Doctor Diagnostics
                 </h4>
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   {selectedCrop.problems.map((prob, i) => (
-                    <div key={i} className="p-2 rounded-lg bg-zinc-900/90 border border-zinc-800 text-[11px]">
-                      <div className="text-amber-300 font-semibold">⚠️ {prob.sign}</div>
-                      <div className="text-zinc-300 mt-0.5">{prob.action}</div>
+                    <div key={i} className="p-3 rounded-xl bg-zinc-900 border border-zinc-800 text-[11px]">
+                      <div className="text-amber-300 font-bold">⚠️ {prob.sign}</div>
+                      <div className="text-zinc-300 mt-1 leading-relaxed">{prob.action}</div>
                     </div>
                   ))}
                 </div>

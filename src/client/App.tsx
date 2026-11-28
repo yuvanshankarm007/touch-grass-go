@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Header } from './components/Header';
-import { DailyEncounter } from './components/DailyEncounter';
+import { EncounterStage } from './components/EncounterStage';
 import { PlantDexGrid } from './components/PlantDexGrid';
 import { CommunityGreenhouse } from './components/CommunityGreenhouse';
 import { SnooSprout } from './components/SnooSprout';
@@ -79,15 +79,15 @@ export const App: React.FC = () => {
 
   if (loading || !gameState) {
     return (
-      <div className="min-h-screen bg-[#09130e] flex flex-col items-center justify-center text-emerald-400 gap-3">
-        <div className="w-10 h-10 border-4 border-emerald-500/20 border-t-emerald-400 rounded-full animate-spin" />
-        <span className="text-xs font-semibold tracking-wider uppercase">Entering the Greenhouse...</span>
+      <div className="min-h-screen bg-[#06130b] flex flex-col items-center justify-center text-emerald-400 gap-3">
+        <div className="w-12 h-12 border-4 border-emerald-500/20 border-t-emerald-400 rounded-full animate-spin" />
+        <span className="text-xs font-black tracking-widest uppercase">Sprouting World...</span>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#09130e] text-zinc-100 flex flex-col max-w-2xl mx-auto shadow-2xl relative pb-16">
+    <div className="min-h-screen bg-[#06130b] text-zinc-100 flex flex-col max-w-2xl mx-auto shadow-2xl relative pb-20">
       {/* Top Header */}
       <Header
         username={gameState.user.username}
@@ -105,7 +105,7 @@ export const App: React.FC = () => {
       {/* Main Tab Content */}
       <main className="flex-1 overflow-y-auto">
         {activeTab === 'encounter' && (
-          <DailyEncounter
+          <EncounterStage
             challenge={gameState.dailyChallenge}
             onSolved={handleSolved}
           />
@@ -136,18 +136,18 @@ export const App: React.FC = () => {
         )}
       </main>
 
-      {/* Bottom Sticky Tab Navigation */}
-      <nav className="fixed bottom-0 left-0 right-0 max-w-2xl mx-auto border-t border-emerald-900/60 bg-emerald-950/80 backdrop-blur-md px-3 py-2 flex justify-around items-center z-40">
+      {/* Bottom Sticky Arcade Tab Navigation */}
+      <nav className="fixed bottom-0 left-0 right-0 max-w-2xl mx-auto border-t border-emerald-900/60 bg-emerald-950/90 backdrop-blur-xl px-4 py-2.5 flex justify-around items-center z-40">
         <button
           onClick={() => {
             sound.playClick();
             setActiveTab('encounter');
           }}
-          className={`flex flex-col items-center gap-1 text-[11px] font-semibold transition cursor-pointer ${
-            activeTab === 'encounter' ? 'text-emerald-400' : 'text-zinc-400 hover:text-zinc-200'
+          className={`flex flex-col items-center gap-1 text-[11px] font-black uppercase tracking-wider transition cursor-pointer ${
+            activeTab === 'encounter' ? 'text-emerald-400 scale-105' : 'text-zinc-500 hover:text-zinc-300'
           }`}
         >
-          <Sparkles className="w-4 h-4" />
+          <Sparkles className="w-5 h-5" />
           <span>Encounter</span>
         </button>
 
@@ -156,11 +156,11 @@ export const App: React.FC = () => {
             sound.playClick();
             setActiveTab('dex');
           }}
-          className={`flex flex-col items-center gap-1 text-[11px] font-semibold transition cursor-pointer ${
-            activeTab === 'dex' ? 'text-emerald-400' : 'text-zinc-400 hover:text-zinc-200'
+          className={`flex flex-col items-center gap-1 text-[11px] font-black uppercase tracking-wider transition cursor-pointer ${
+            activeTab === 'dex' ? 'text-emerald-400 scale-105' : 'text-zinc-500 hover:text-zinc-300'
           }`}
         >
-          <BookOpen className="w-4 h-4" />
+          <BookOpen className="w-5 h-5" />
           <span>PlantDex</span>
         </button>
 
@@ -169,11 +169,11 @@ export const App: React.FC = () => {
             sound.playClick();
             setActiveTab('greenhouse');
           }}
-          className={`flex flex-col items-center gap-1 text-[11px] font-semibold transition cursor-pointer ${
-            activeTab === 'greenhouse' ? 'text-emerald-400' : 'text-zinc-400 hover:text-zinc-200'
+          className={`flex flex-col items-center gap-1 text-[11px] font-black uppercase tracking-wider transition cursor-pointer ${
+            activeTab === 'greenhouse' ? 'text-emerald-400 scale-105' : 'text-zinc-500 hover:text-zinc-300'
           }`}
         >
-          <Droplets className="w-4 h-4" />
+          <Droplets className="w-5 h-5" />
           <span>Greenhouse</span>
         </button>
 
@@ -182,11 +182,11 @@ export const App: React.FC = () => {
             sound.playClick();
             setActiveTab('sprout');
           }}
-          className={`flex flex-col items-center gap-1 text-[11px] font-semibold transition cursor-pointer ${
-            activeTab === 'sprout' ? 'text-emerald-400' : 'text-zinc-400 hover:text-zinc-200'
+          className={`flex flex-col items-center gap-1 text-[11px] font-black uppercase tracking-wider transition cursor-pointer ${
+            activeTab === 'sprout' ? 'text-emerald-400 scale-105' : 'text-zinc-500 hover:text-zinc-300'
           }`}
         >
-          <Heart className="w-4 h-4" />
+          <Heart className="w-5 h-5" />
           <span>Sprout</span>
         </button>
       </nav>

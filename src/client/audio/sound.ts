@@ -1,6 +1,6 @@
 /**
- * Zero-asset Web Audio Synthesizer (inspired by necro-tetris audio engine).
- * Generates tactile sound FX using standard browser AudioContext with zero MP3 downloads.
+ * Arcade Web Audio Synthesizer with Pokémon GO style game sounds.
+ * Zero assets, zero latency, pure procedural sound generation.
  */
 
 class SoundEngine {
@@ -21,18 +21,39 @@ class SoundEngine {
     return this.ctx;
   }
 
-  // Water droplet sound (used when watering community greenhouse)
-  playWaterDrop() {
+  // Fling/Throw whoosh sound
+  playThrow() {
     const ctx = this.getContext();
     if (!ctx) return;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
 
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(450, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(900, ctx.currentTime + 0.12);
+    osc.frequency.setValueAtTime(180, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(750, ctx.currentTime + 0.18);
 
-    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+    gain.gain.setValueAtTime(0.25, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.18);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start();
+    osc.stop(ctx.currentTime + 0.18);
+  }
+
+  // Ball hit plant sound
+  playImpact() {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(220, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(80, ctx.currentTime + 0.12);
+
+    gain.gain.setValueAtTime(0.35, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.12);
 
     osc.connect(gain);
@@ -42,31 +63,76 @@ class SoundEngine {
     osc.stop(ctx.currentTime + 0.12);
   }
 
-  // Pokémon catch fanfare sound (used when correctly identifying plant)
+  // Suspenseful Pokéball wobble tick (1... 2... 3...)
+  playWobble(pitchMultiplier: number = 1.0) {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = 'sine';
+    const freq = 420 * pitchMultiplier;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.7, ctx.currentTime + 0.08);
+
+    gain.gain.setValueAtTime(0.22, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.08);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start();
+    osc.stop(ctx.currentTime + 0.08);
+  }
+
+  // "Gotcha!" Pokémon victory fanfare
   playCatchFanfare() {
     const ctx = this.getContext();
     if (!ctx) return;
-    const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+    // Classic 5-note victory arpeggio: G4 -> C5 -> E5 -> G5 -> C6
+    const notes = [392.0, 523.25, 659.25, 783.99, 1046.5];
     notes.forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      const startTime = ctx.currentTime + idx * 0.08;
+      const startTime = ctx.currentTime + idx * 0.09;
+      const duration = idx === notes.length - 1 ? 0.45 : 0.15;
 
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(freq, startTime);
 
-      gain.gain.setValueAtTime(0.2, startTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, startTime + 0.2);
+      gain.gain.setValueAtTime(0.25, startTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, startTime + duration);
 
       osc.connect(gain);
       gain.connect(ctx.destination);
 
       osc.start(startTime);
-      osc.stop(startTime + 0.2);
+      osc.stop(startTime + duration);
     });
   }
 
-  // Soft UI click
+  // Water droplet sound with gentle resonant reverb feel
+  playWaterDrop() {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(550, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(1100, ctx.currentTime + 0.14);
+
+    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.14);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start();
+    osc.stop(ctx.currentTime + 0.14);
+  }
+
+  // UI click
   playClick() {
     const ctx = this.getContext();
     if (!ctx) return;
@@ -74,20 +140,20 @@ class SoundEngine {
     const gain = ctx.createGain();
 
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(320, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(150, ctx.currentTime + 0.04);
+    osc.frequency.setValueAtTime(360, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(180, ctx.currentTime + 0.03);
 
-    gain.gain.setValueAtTime(0.15, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.04);
+    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.03);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
 
     osc.start();
-    osc.stop(ctx.currentTime + 0.04);
+    osc.stop(ctx.currentTime + 0.03);
   }
 
-  // Buzz error
+  // Error buzz
   playError() {
     const ctx = this.getContext();
     if (!ctx) return;
@@ -95,17 +161,17 @@ class SoundEngine {
     const gain = ctx.createGain();
 
     osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(180, ctx.currentTime);
-    osc.frequency.setValueAtTime(140, ctx.currentTime + 0.08);
+    osc.frequency.setValueAtTime(160, ctx.currentTime);
+    osc.frequency.setValueAtTime(120, ctx.currentTime + 0.12);
 
     gain.gain.setValueAtTime(0.2, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.16);
+    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
 
     osc.start();
-    osc.stop(ctx.currentTime + 0.16);
+    osc.stop(ctx.currentTime + 0.15);
   }
 }
 
