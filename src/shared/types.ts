@@ -94,6 +94,74 @@ export interface CommunityGreenhouseState {
   recentContributors: string[];
 }
 
+export interface PlantSpotting {
+  id: string;
+  userId: string;
+  username: string;
+  floraId: string;
+  floraName: string;
+  variant: string;
+  photoUrl?: string;
+  notes: string;
+  coords: {
+    lat: number;
+    lng: number;
+    locationName?: string;
+  };
+  upvotes: number;
+  hasUpvoted?: boolean;
+  createdAt: string;
+  sharedToReddit?: boolean;
+}
+
+export interface ChatMessage {
+  id: string;
+  channelId: string;
+  userId: string;
+  username: string;
+  text: string;
+  attachment?: {
+    type: 'spotting' | 'plant' | 'badge';
+    title: string;
+    photoUrl?: string;
+  };
+  createdAt: string;
+}
+
+export interface PlantClubGroup {
+  id: string;
+  name: string;
+  description: string;
+  isPrivate: boolean;
+  inviteCode?: string;
+  ownerId: string;
+  ownerName: string;
+  icon: string;
+  membersCount: number;
+  totalMetersWalked: number;
+  totalSpeciesFound: number;
+  isMember?: boolean;
+}
+
+export interface BotanicalCompetition {
+  id: string;
+  title: string;
+  category: 'distance' | 'variant_hunt' | 'watering';
+  description: string;
+  targetMetric: string;
+  endsInHours: number;
+  rewardBadge: string;
+  rewardXp: number;
+  leaderboard: {
+    rank: number;
+    username: string;
+    score: number;
+    unit: string;
+    isCurrentUser?: boolean;
+  }[];
+}
+
+
 export interface DailyChallenge {
   date: string;
   floraId: string;

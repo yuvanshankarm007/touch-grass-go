@@ -1,0 +1,395 @@
+import React, { useState } from 'react';
+import { MapPin, MessageSquare, Users, Trophy, Sparkles } from 'lucide-react';
+import { PlantSpottingsFeed } from './PlantSpottingsFeed';
+import { ExpeditionChat } from './ExpeditionChat';
+import { PlantClubs } from './PlantClubs';
+import { BotanicalCompetitions } from './BotanicalCompetitions';
+import { PlantSpotting, ChatMessage, PlantClubGroup, BotanicalCompetition } from '../../shared/types';
+import { sound } from '../audio/sound';
+
+interface CommunityHubProps {
+  username: string;
+  currentCoords: { lat: number; lng: number };
+  metersWalked: number;
+}
+
+export const CommunityHub: React.FC<CommunityHubProps> = ({
+  username,
+  currentCoords,
+  metersWalked
+}) => {
+  const [activeSection, setActiveSection] = useState<'spottings' | 'chat' | 'clubs' | 'competitions'>('spottings');
+
+  // Pre-seeded realistic Spottings Feed
+  const [spottings, setSpottings] = useState<PlantSpotting[]>([
+    {
+      id: 'spot-1',
+      userId: 'user_botanical_beast',
+      username: 'u/BotanicalBeast',
+      floraId: 'monstera',
+      floraName: 'Monstera Deliciosa',
+      variant: 'Variegated',
+      photoUrl: 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=600&auto=format&fit=crop&q=80',
+      notes: 'Discovered a stunning Variegated specimen growing along the park perimeter wall! Leaves are thriving in filtered sunlight.',
+      coords: { lat: 13.0852, lng: 80.2731, locationName: 'Victoria Park Walk' },
+      upvotes: 38,
+      hasUpvoted: false,
+      createdAt: '2026-11-29T10:15:00Z',
+      sharedToReddit: true
+    },
+    {
+      id: 'spot-2',
+      userId: 'user_chlorophyll_queen',
+      username: 'u/ChlorophyllQueen',
+      floraId: 'ghostorchid',
+      floraName: 'Ghost Orchid',
+      variant: 'Mirage',
+      photoUrl: 'https://images.unsplash.com/photo-1525498128493-380d1990a112?w=600&auto=format&fit=crop&q=80',
+      notes: 'NO WAY!! Hatched an ultra-rare Spectral Mirage Ghost Orchid after completing my 2km morning walk! Check the purple aura glow.',
+      coords: { lat: 13.0811, lng: 80.2688, locationName: 'High Canopy Trail' },
+      upvotes: 94,
+      hasUpvoted: true,
+      createdAt: '2026-11-29T08:30:00Z',
+      sharedToReddit: true
+    },
+    {
+      id: 'spot-3',
+      userId: 'user_succulent_sage',
+      username: 'u/SucculentSage',
+      floraId: 'snakeplant',
+      floraName: 'Snake Plant',
+      variant: 'Chrome',
+      notes: 'Found wild Sansevieria thriving in direct sidewalk sunlight. Perfectly drought resistant.',
+      coords: { lat: 13.0845, lng: 80.2715, locationName: 'East Avenue Streetway' },
+      upvotes: 19,
+      hasUpvoted: false,
+      createdAt: '2026-11-29T07:12:00Z',
+      sharedToReddit: false
+    }
+  ]);
+
+  // Pre-seeded Live Chat
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      id: 'msg-1',
+      channelId: 'global',
+      userId: 'user_botanical_beast',
+      username: 'u/BotanicalBeast',
+      text: 'Good morning explorers! Today is Day #18 of the Reddit Daily Challenge. Who is heading out to touch grass?',
+      createdAt: new Date(Date.now() - 1000 * 60 * 35).toISOString()
+    },
+    {
+      id: 'msg-2',
+      channelId: 'global',
+      userId: 'user_chlorophyll_queen',
+      username: 'u/ChlorophyllQueen',
+      text: 'Just completed 2.4 km on the East Trail! Hatched my spore incubator into a Ghost Orchid ✨',
+      createdAt: new Date(Date.now() - 1000 * 60 * 20).toISOString()
+    },
+    {
+      id: 'msg-3',
+      channelId: 'local',
+      userId: 'user_succulent_sage',
+      username: 'u/SucculentSage',
+      text: 'Anyone within 3km of Victoria Park? There are 3 wild spawns around the botanical hydration stop right now!',
+      createdAt: new Date(Date.now() - 1000 * 60 * 8).toISOString()
+    }
+  ]);
+
+  // Pre-seeded Clubs (Open vs Invite-Only)
+  const [groups, setGroups] = useState<PlantClubGroup[]>([
+    {
+      id: 'club-1',
+      name: 'Urban Foragers Guild',
+      description: 'Public community of city hikers identifying edible herbs, vegetables, and sidewalk foliage.',
+      isPrivate: false,
+      ownerId: 'user_botanical_beast',
+      ownerName: 'u/BotanicalBeast',
+      icon: '🌿',
+      membersCount: 128,
+      totalMetersWalked: 42500,
+      totalSpeciesFound: 10,
+      isMember: true
+    },
+    {
+      id: 'club-2',
+      name: 'Succulent & Arid Explorers',
+      description: 'Focusing on drought-tolerant succulents, cacti, and desert botanicals.',
+      isPrivate: false,
+      ownerId: 'user_succulent_sage',
+      ownerName: 'u/SucculentSage',
+      icon: '🌵',
+      membersCount: 84,
+      totalMetersWalked: 28100,
+      totalSpeciesFound: 8,
+      isMember: false
+    },
+    {
+      id: 'club-3',
+      name: 'Mirage Spore Seekers',
+      description: 'Invite-only elite expedition hunting the rarest Deluge variants (Shadow, Chrome & Mirage).',
+      isPrivate: true,
+      inviteCode: 'MIRAGE26',
+      ownerId: 'user_chlorophyll_queen',
+      ownerName: 'u/ChlorophyllQueen',
+      icon: '🔮',
+      membersCount: 16,
+      totalMetersWalked: 64200,
+      totalSpeciesFound: 10,
+      isMember: false
+    }
+  ]);
+
+  const [activeClubId, setActiveClubId] = useState<string>('club-1');
+
+  // Pre-seeded Active Competitions
+  const [competitions, setCompetitions] = useState<BotanicalCompetition[]>([
+    {
+      id: 'comp-1',
+      title: 'Weekend 5K Green Stride',
+      category: 'distance',
+      description: 'Walk the most distance outdoors in the real world to hatch spores and discover wild plants.',
+      targetMetric: 'Meters Walked',
+      endsInHours: 14,
+      rewardBadge: 'Golden Trail Blazer 🥇',
+      rewardXp: 500,
+      leaderboard: [
+        { rank: 1, username: 'u/ChlorophyllQueen', score: 6420, unit: 'm' },
+        { rank: 2, username: 'u/BotanicalBeast', score: 4850, unit: 'm' },
+        { rank: 3, username: username || 'NatureLover', score: metersWalked || 2150, unit: 'm', isCurrentUser: true },
+        { rank: 4, username: 'u/SucculentSage', score: 1820, unit: 'm' },
+        { rank: 5, username: 'u/PothosPal', score: 1410, unit: 'm' }
+      ]
+    },
+    {
+      id: 'comp-2',
+      title: 'Mirage & Shadow Bounty Hunt',
+      category: 'variant_hunt',
+      description: 'Earn points by discovering and catching rare Deluge variants (Variegated, Chrome, Shadow, Mirage).',
+      targetMetric: 'Bounty Points',
+      endsInHours: 42,
+      rewardBadge: 'Master Harvester Trophy 🏆',
+      rewardXp: 800,
+      leaderboard: [
+        { rank: 1, username: 'u/BotanicalBeast', score: 320, unit: 'pts' },
+        { rank: 2, username: 'u/ChlorophyllQueen', score: 280, unit: 'pts' },
+        { rank: 3, username: 'u/SucculentSage', score: 190, unit: 'pts' },
+        { rank: 4, username: username || 'NatureLover', score: 140, unit: 'pts', isCurrentUser: true }
+      ]
+    },
+    {
+      id: 'comp-3',
+      title: 'Subreddit Canopy Water Race',
+      category: 'watering',
+      description: 'Clubs compete to contribute the most daily water droplets to bloom the 500-drop Snoo Blossom.',
+      targetMetric: 'Water Droplets',
+      endsInHours: 68,
+      rewardBadge: 'Emerald Canopy Crest 🌿',
+      rewardXp: 400,
+      leaderboard: [
+        { rank: 1, username: 'Urban Foragers Guild', score: 142, unit: 'drops' },
+        { rank: 2, username: 'Succulent & Arid Explorers', score: 98, unit: 'drops' },
+        { rank: 3, username: 'Mirage Spore Seekers', score: 86, unit: 'drops' }
+      ]
+    }
+  ]);
+
+  // Handlers
+  const handleAddSpotting = (newSpotting: Omit<PlantSpotting, 'id' | 'upvotes' | 'createdAt'>) => {
+    const spotting: PlantSpotting = {
+      ...newSpotting,
+      id: `spot-${Date.now()}`,
+      upvotes: 1,
+      hasUpvoted: true,
+      createdAt: new Date().toISOString()
+    };
+    setSpottings([spotting, ...spottings]);
+  };
+
+  const handleUpvoteSpotting = (spottingId: string) => {
+    setSpottings((prev) =>
+      prev.map((s) => {
+        if (s.id === spottingId) {
+          const nextUpvoted = !s.hasUpvoted;
+          return {
+            ...s,
+            upvotes: s.upvotes + (nextUpvoted ? 1 : -1),
+            hasUpvoted: nextUpvoted
+          };
+        }
+        return s;
+      })
+    );
+  };
+
+  const handleSendMessage = (text: string, channelId: string) => {
+    const newMsg: ChatMessage = {
+      id: `msg-${Date.now()}`,
+      channelId,
+      userId: 'current_user',
+      username,
+      text,
+      createdAt: new Date().toISOString()
+    };
+    setMessages((prev) => [...prev, newMsg]);
+
+    // Simulated responsive trainer reply after 2 seconds
+    setTimeout(() => {
+      const replies = [
+        'Awesome catch! Marking that location on my map.',
+        'Great progress! Keep that outdoor streak going 🔥',
+        'Just added my water drop to the tree too!',
+        'Has anyone checked the north greenway yet?'
+      ];
+      const randomReply = replies[Math.floor(Math.random() * replies.length)];
+      const botMsg: ChatMessage = {
+        id: `msg-reply-${Date.now()}`,
+        channelId,
+        userId: 'bot_trainer',
+        username: 'u/BotanicalBeast',
+        text: randomReply,
+        createdAt: new Date().toISOString()
+      };
+      setMessages((prev) => [...prev, botMsg]);
+    }, 2000);
+  };
+
+  const handleJoinGroup = (groupId: string, inviteCode?: string) => {
+    setGroups((prev) =>
+      prev.map((g) => {
+        if (g.id === groupId) {
+          return {
+            ...g,
+            membersCount: g.membersCount + 1,
+            isMember: true
+          };
+        }
+        return g;
+      })
+    );
+    setActiveClubId(groupId);
+  };
+
+  const handleCreateGroup = (
+    newGroup: Omit<PlantClubGroup, 'id' | 'membersCount' | 'totalMetersWalked' | 'totalSpeciesFound' | 'isMember'>
+  ) => {
+    const group: PlantClubGroup = {
+      ...newGroup,
+      id: `club-${Date.now()}`,
+      membersCount: 1,
+      totalMetersWalked: metersWalked,
+      totalSpeciesFound: 3,
+      isMember: true
+    };
+    setGroups([group, ...groups]);
+    setActiveClubId(group.id);
+  };
+
+  const activeClub = groups.find((g) => g.id === activeClubId);
+
+  return (
+    <div className="space-y-4">
+      {/* 4-Tab Community Navigation Bar */}
+      <div className="grid grid-cols-4 gap-1 p-1 bg-zinc-950 border border-emerald-900/60 rounded-2xl shadow-xl">
+        <button
+          onClick={() => {
+            sound.playClick();
+            setActiveSection('spottings');
+          }}
+          className={`py-2 px-1 rounded-xl text-[10px] font-black uppercase tracking-wider flex flex-col items-center gap-1 transition cursor-pointer ${
+            activeSection === 'spottings'
+              ? 'bg-emerald-600 text-white shadow-md shadow-emerald-950'
+              : 'text-zinc-400 hover:text-white'
+          }`}
+        >
+          <MapPin className="w-4 h-4" />
+          <span>Spottings</span>
+        </button>
+
+        <button
+          onClick={() => {
+            sound.playClick();
+            setActiveSection('chat');
+          }}
+          className={`py-2 px-1 rounded-xl text-[10px] font-black uppercase tracking-wider flex flex-col items-center gap-1 transition cursor-pointer ${
+            activeSection === 'chat'
+              ? 'bg-emerald-600 text-white shadow-md shadow-emerald-950'
+              : 'text-zinc-400 hover:text-white'
+          }`}
+        >
+          <MessageSquare className="w-4 h-4" />
+          <span>Chat</span>
+        </button>
+
+        <button
+          onClick={() => {
+            sound.playClick();
+            setActiveSection('clubs');
+          }}
+          className={`py-2 px-1 rounded-xl text-[10px] font-black uppercase tracking-wider flex flex-col items-center gap-1 transition cursor-pointer ${
+            activeSection === 'clubs'
+              ? 'bg-purple-600 text-white shadow-md shadow-purple-950'
+              : 'text-zinc-400 hover:text-white'
+          }`}
+        >
+          <Users className="w-4 h-4" />
+          <span>Clubs</span>
+        </button>
+
+        <button
+          onClick={() => {
+            sound.playClick();
+            setActiveSection('competitions');
+          }}
+          className={`py-2 px-1 rounded-xl text-[10px] font-black uppercase tracking-wider flex flex-col items-center gap-1 transition cursor-pointer ${
+            activeSection === 'competitions'
+              ? 'bg-amber-600 text-white shadow-md shadow-amber-950'
+              : 'text-zinc-400 hover:text-white'
+          }`}
+        >
+          <Trophy className="w-4 h-4" />
+          <span>Tournaments</span>
+        </button>
+      </div>
+
+      {/* Section Content */}
+      <div className="pt-1">
+        {activeSection === 'spottings' && (
+          <PlantSpottingsFeed
+            spottings={spottings}
+            onAddSpotting={handleAddSpotting}
+            onUpvoteSpotting={handleUpvoteSpotting}
+            currentCoords={currentCoords}
+            username={username}
+          />
+        )}
+
+        {activeSection === 'chat' && (
+          <ExpeditionChat
+            messages={messages}
+            onSendMessage={handleSendMessage}
+            username={username}
+            activeClubName={activeClub?.name}
+          />
+        )}
+
+        {activeSection === 'clubs' && (
+          <PlantClubs
+            groups={groups}
+            onJoinGroup={handleJoinGroup}
+            onCreateGroup={handleCreateGroup}
+            activeClubId={activeClubId}
+            onSelectActiveClub={setActiveClubId}
+          />
+        )}
+
+        {activeSection === 'competitions' && (
+          <BotanicalCompetitions
+            competitions={competitions}
+            username={username}
+          />
+        )}
+      </div>
+    </div>
+  );
+};

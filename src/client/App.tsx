@@ -9,14 +9,15 @@ import { PlantDexGrid } from './components/PlantDexGrid';
 import { CommunityGreenhouse } from './components/CommunityGreenhouse';
 import { SnooSprout } from './components/SnooSprout';
 import { CameraScanner } from './components/CameraScanner';
+import { CommunityHub } from './components/CommunityHub';
 import { sound } from './audio/sound';
-import { Map, Sparkles, Sprout, BookOpen, Droplets, Heart, Navigation, Grid } from 'lucide-react';
+import { Map, Sparkles, Sprout, BookOpen, Users, Heart, Navigation, Grid } from 'lucide-react';
 import { Flora, GardenPlant } from '../shared/types';
 import { DelugeVariantType } from '../shared/variants';
 import { CROPS } from '../shared/crops';
 
 export const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'map' | 'encounter' | 'garden' | 'dex' | 'greenhouse' | 'sprout'>('map');
+  const [activeTab, setActiveTab] = useState<'map' | 'encounter' | 'garden' | 'dex' | 'community' | 'sprout'>('map');
   const [mapMode, setMapMode] = useState<'gps' | 'retro'>('gps'); // GPS Real-World vs Retro 8-bit
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -307,14 +308,27 @@ export const App: React.FC = () => {
         {/* PlantDex Tab: Discovered Species & Passports */}
         {activeTab === 'dex' && <PlantDexGrid unlockedIds={gameState.user.unlockedIds} />}
 
-        {/* Biomes / Communal Greenhouse Tab */}
-        {activeTab === 'greenhouse' && (
-          <CommunityGreenhouse
-            waterCurrent={gameState.community.waterCurrent}
-            waterGoal={gameState.community.waterGoal}
-            hasWateredToday={gameState.community.hasWateredToday}
-            onWaterSuccess={handleWaterSuccess}
-          />
+        {/* Social, Clubs, Spottings & Community Hub Tab */}
+        {activeTab === 'community' && (
+          <div className="space-y-4">
+            <CommunityHub
+              username={gameState.user.username}
+              currentCoords={{ lat: 13.0827, lng: 80.2707 }}
+              metersWalked={metersWalked}
+            />
+
+            <div className="pt-2 border-t border-emerald-900/60">
+              <h4 className="text-xs font-black uppercase tracking-wider text-emerald-400 mb-2 px-1">
+                Subreddit Communal Canopy
+              </h4>
+              <CommunityGreenhouse
+                waterCurrent={gameState.community.waterCurrent}
+                waterGoal={gameState.community.waterGoal}
+                hasWateredToday={gameState.community.hasWateredToday}
+                onWaterSuccess={handleWaterSuccess}
+              />
+            </div>
+          </div>
         )}
 
         {/* Sprout Tab: Anti-Addiction Real Outdoor Streak Companion */}
@@ -409,14 +423,14 @@ export const App: React.FC = () => {
         <button
           onClick={() => {
             sound.playClick();
-            setActiveTab('greenhouse');
+            setActiveTab('community');
           }}
           className={`flex flex-col items-center gap-1 text-[10px] font-black uppercase tracking-wider transition cursor-pointer ${
-            activeTab === 'greenhouse' ? 'text-emerald-400 scale-105' : 'text-zinc-500 hover:text-zinc-300'
+            activeTab === 'community' ? 'text-emerald-400 scale-105' : 'text-zinc-500 hover:text-zinc-300'
           }`}
         >
-          <Droplets className="w-4 h-4" />
-          <span>Biomes</span>
+          <Users className="w-4 h-4" />
+          <span>Social</span>
         </button>
 
         <button
