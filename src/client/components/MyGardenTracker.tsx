@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { GardenPlant, Flora } from '../../shared/types';
 import { CROPS } from '../../shared/crops';
-import { Plus, Droplets, Camera, Sparkles, Share2, AlertCircle, Heart, CheckCircle2, Clock } from 'lucide-react';
+import { Plus, Droplets, Camera, Sparkles, Share2, AlertCircle, Heart, CheckCircle2, Clock, MapPin } from 'lucide-react';
 import { sound } from '../audio/sound';
 import confetti from 'canvas-confetti';
 import { CameraScanner } from './CameraScanner';
@@ -219,6 +219,15 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
                     <p className="text-xs text-emerald-400 font-medium italic">
                       {crop.name} ({crop.scientificName})
                     </p>
+                    {plant.geotag && (
+                      <div className="flex items-center gap-1.5 text-[9px] text-zinc-400 font-mono mt-1 bg-black/50 px-2 py-0.5 rounded-md border border-emerald-900/60 inline-flex">
+                        <MapPin className="w-3 h-3 text-emerald-400" />
+                        <span>GPS: {plant.geotag.lat.toFixed(4)}°N, {plant.geotag.lng.toFixed(4)}°E</span>
+                        {plant.geotag.distanceWalkedMeters !== undefined && (
+                          <span className="text-emerald-300 font-bold">• {plant.geotag.distanceWalkedMeters}m traveled</span>
+                        )}
+                      </div>
+                    )}
                     <div className="text-[10px] text-zinc-400 flex items-center gap-2 mt-0.5">
                       <span className="flex items-center gap-1 text-cyan-300">
                         <Clock className="w-3 h-3" /> {health.subtext}

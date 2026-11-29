@@ -51,6 +51,13 @@ export interface GardenPlant {
   currentStageIndex: number;
   lastWateredDate: string; // YYYY-MM-DD
   photoHistory: PlantPhotoLog[];
+  variant?: string;
+  geotag?: {
+    lat: number;
+    lng: number;
+    locationName?: string;
+    distanceWalkedMeters?: number;
+  };
 }
 
 export interface UserGameState {
@@ -60,6 +67,13 @@ export interface UserGameState {
   streakCount: number;
   lastCheckinDate: string | null;
   totalCheckins: number;
+  metersWalked?: number;
+  incubator?: {
+    seedFloraId: string;
+    targetMeters: number;
+    currentMeters: number;
+    isHatched: boolean;
+  };
   sprout: {
     nickname: string;
     level: number;

@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Header } from './components/Header';
+import { GPSWorldMap } from './components/GPSWorldMap';
 import { ExpeditionMap } from './components/ExpeditionMap';
+import { ARCatchStage } from './components/ARCatchStage';
 import { EncounterStage } from './components/EncounterStage';
 import { MyGardenTracker } from './components/MyGardenTracker';
 import { PlantDexGrid } from './components/PlantDexGrid';
@@ -8,20 +10,32 @@ import { CommunityGreenhouse } from './components/CommunityGreenhouse';
 import { SnooSprout } from './components/SnooSprout';
 import { CameraScanner } from './components/CameraScanner';
 import { sound } from './audio/sound';
-import { Map, Sparkles, Sprout, BookOpen, Droplets, Heart } from 'lucide-react';
+import { Map, Sparkles, Sprout, BookOpen, Droplets, Heart, Navigation, Grid } from 'lucide-react';
 import { Flora, GardenPlant } from '../shared/types';
 import { DelugeVariantType } from '../shared/variants';
+import { CROPS } from '../shared/crops';
 
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'map' | 'encounter' | 'garden' | 'dex' | 'greenhouse' | 'sprout'>('map');
+  const [mapMode, setMapMode] = useState<'gps' | 'retro'>('gps'); // GPS Real-World vs Retro 8-bit
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [loading, setLoading] = useState(true);
 
   const [gameState, setGameState] = useState<any>(null);
+  const [metersWalked, setMetersWalked] = useState<number>(185);
+
+  // Active full-screen AR catch target (Pokemon GO mode)
+  const [activeARPlant, setActiveARPlant] = useState<{
+    flora: Flora;
+    variant: DelugeVariantType;
+    coords: { lat: number; lng: number };
+  } | null>(null);
+
+  // Global Camera Scanner modal (Seek/iNaturalist)
   const [showLiveCamera, setShowLiveCamera] = useState(false);
   const [cameraFloraTarget, setCameraFloraTarget] = useState<Flora | undefined>(undefined);
 
-  // Active catch target from map encounter
+  // Daily puzzle encounter target
   const [activeEncounterTarget, setActiveEncounterTarget] = useState<{ flora: Flora; variant: DelugeVariantType } | null>(null);
 
   useEffect(() => {
@@ -60,9 +74,41 @@ export const App: React.FC = () => {
     }));
   };
 
-  const handleCaptureFromCamera = (photoUrl: string, flora: Flora) => {
+  // Triggered when a wild plant is caught in True AR Camera Mode!
+  const handleARPlantCaptured = (
+    photoUrl: string,
+    flora: Flora,
+    variant: DelugeVariantType,
+    coords: { lat: number; lng: number }
+  ) => {
     if (!gameState) return;
     handleSolved(flora.id);
+
+    const newPlant: GardenPlant = {
+      id: `caught-${Date.now()}`,
+      cropId: flora.id,
+      nickname: `${flora.name} (${variant})`,
+      sownDate: new Date().toISOString().split('T')[0],
+      currentStageIndex: 1,
+      lastWateredDate: new Date().toISOString().split('T')[0],
+      photoHistory: photoUrl
+        ? [
+            {
+              id: `snap-${Date.now()}`,
+              date: new Date().toISOString().split('T')[0],
+              photoUrl,
+              stageName: 'Wild AR Capture',
+              note: `Found at ${coords.lat.toFixed(4)}°N, ${coords.lng.toFixed(4)}°E after ${metersWalked}m travel`
+            }
+          ]
+        : [],
+      variant,
+      geotag: {
+        lat: coords.lat,
+        lng: coords.lng,
+        distanceWalkedMeters: metersWalked
+      }
+    };
 
     setGameState((prev: any) => ({
       ...prev,
@@ -70,19 +116,30 @@ export const App: React.FC = () => {
         ...prev.user,
         dexCount: prev.user.dexCount + (prev.user.unlockedIds.includes(flora.id) ? 0 : 1),
         unlockedIds: Array.from(new Set([...prev.user.unlockedIds, flora.id])),
-        streak: prev.user.streak + 1
+        streak: prev.user.streak + 1,
+        garden: [newPlant, ...(prev.user.garden || [])]
       }
     }));
-    setShowLiveCamera(false);
+
+    setActiveARPlant(null);
   };
 
-  const handleStartCatchFromMap = (flora: Flora, variant: DelugeVariantType) => {
+  const handleStartARCatchFromGPS = (
+    flora: Flora,
+    variant: DelugeVariantType,
+    coords: { lat: number; lng: number }
+  ) => {
+    sound.playImpact();
+    setActiveARPlant({ flora, variant, coords });
+  };
+
+  const handleStartCatchFromRetro = (flora: Flora, variant: DelugeVariantType) => {
     setActiveEncounterTarget({ flora, variant });
     setActiveTab('encounter');
     sound.playImpact();
   };
 
-  const handleCameraFromMap = (flora: Flora) => {
+  const handleCameraFromRetro = (flora: Flora) => {
     setCameraFloraTarget(flora);
     setShowLiveCamera(true);
   };
@@ -130,15 +187,15 @@ export const App: React.FC = () => {
     return (
       <div className="min-h-screen bg-[#06130b] flex flex-col items-center justify-center text-emerald-400 gap-3">
         <div className="w-12 h-12 border-4 border-emerald-500/20 border-t-emerald-400 rounded-full animate-spin" />
-        <span className="text-xs font-black tracking-widest uppercase">Sprouting World...</span>
+        <span className="text-xs font-black tracking-widest uppercase">Initializing Satellite GPS...</span>
       </div>
     );
   }
 
-  // Choose challenge: map target if engaged, otherwise daily challenge
+  // Daily puzzle fallback for the Catch tab
   const activeChallenge = activeEncounterTarget
     ? {
-        date: 'Deluge Encounter',
+        date: 'Wild Encounter',
         targetId: activeEncounterTarget.flora.id,
         targetName: `${activeEncounterTarget.flora.name} (${activeEncounterTarget.variant})`,
         silhouetteSvgPath: activeEncounterTarget.flora.silhouetteSvgPath,
@@ -155,7 +212,7 @@ export const App: React.FC = () => {
     : gameState.dailyChallenge;
 
   return (
-    <div className="min-h-screen bg-[#06130b] text-zinc-100 flex flex-col max-w-2xl mx-auto shadow-2xl relative pb-20">
+    <div className="min-h-screen bg-[#06130b] text-zinc-100 flex flex-col max-w-2xl mx-auto shadow-2xl relative pb-20 select-none">
       {/* Top Header */}
       <Header
         username={gameState.user.username}
@@ -174,23 +231,71 @@ export const App: React.FC = () => {
         }}
       />
 
-      {/* Main Tab Content */}
-      <main className="flex-1 overflow-y-auto">
+      {/* Main Screen Content */}
+      <main className="flex-1 overflow-y-auto px-2 pt-2">
+        {/* Map Tab: Flagship GPS World Map with Retro Biome Switcher */}
         {activeTab === 'map' && (
-          <ExpeditionMap
-            onStartCatch={handleStartCatchFromMap}
-            onOpenLiveCamera={handleCameraFromMap}
-            onUnlockDex={handleSolved}
-          />
+          <div className="space-y-2">
+            {/* Map Mode Switcher Bar */}
+            <div className="flex items-center justify-between px-1">
+              <div className="flex items-center gap-1.5 text-xs">
+                <button
+                  onClick={() => {
+                    sound.playClick();
+                    setMapMode('gps');
+                  }}
+                  className={`px-3 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 border transition cursor-pointer ${
+                    mapMode === 'gps'
+                      ? 'bg-emerald-600 text-white border-emerald-400 shadow-md shadow-emerald-950'
+                      : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-white'
+                  }`}
+                >
+                  <Navigation className="w-3.5 h-3.5" /> GPS Real World
+                </button>
+                <button
+                  onClick={() => {
+                    sound.playClick();
+                    setMapMode('retro');
+                  }}
+                  className={`px-3 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 border transition cursor-pointer ${
+                    mapMode === 'retro'
+                      ? 'bg-emerald-600 text-white border-emerald-400 shadow-md shadow-emerald-950'
+                      : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-white'
+                  }`}
+                >
+                  <Grid className="w-3.5 h-3.5" /> Deluge 8-Bit Grid
+                </button>
+              </div>
+
+              <span className="text-[10px] font-mono text-zinc-400 font-bold">
+                🚶 {metersWalked}m Walked
+              </span>
+            </div>
+
+            {/* Selected Map Engine */}
+            {mapMode === 'gps' ? (
+              <GPSWorldMap
+                onStartARCatch={handleStartARCatchFromGPS}
+                metersWalked={metersWalked}
+                onUpdateMeters={(m) => setMetersWalked(m)}
+                onUnlockDex={handleSolved}
+              />
+            ) : (
+              <ExpeditionMap
+                onStartCatch={handleStartCatchFromRetro}
+                onOpenLiveCamera={handleCameraFromRetro}
+                onUnlockDex={handleSolved}
+              />
+            )}
+          </div>
         )}
 
+        {/* Catch Tab: Dedicated AR / Puzzle Stage */}
         {activeTab === 'encounter' && (
-          <EncounterStage
-            challenge={activeChallenge}
-            onSolved={handleSolved}
-          />
+          <EncounterStage challenge={activeChallenge} onSolved={handleSolved} />
         )}
 
+        {/* Garden Tab: Tamagotchi Care & Geotagged Field History */}
         {activeTab === 'garden' && (
           <MyGardenTracker
             garden={gameState.user.garden || []}
@@ -199,12 +304,10 @@ export const App: React.FC = () => {
           />
         )}
 
-        {activeTab === 'dex' && (
-          <PlantDexGrid
-            unlockedIds={gameState.user.unlockedIds}
-          />
-        )}
+        {/* PlantDex Tab: Discovered Species & Passports */}
+        {activeTab === 'dex' && <PlantDexGrid unlockedIds={gameState.user.unlockedIds} />}
 
+        {/* Biomes / Communal Greenhouse Tab */}
         {activeTab === 'greenhouse' && (
           <CommunityGreenhouse
             waterCurrent={gameState.community.waterCurrent}
@@ -214,6 +317,7 @@ export const App: React.FC = () => {
           />
         )}
 
+        {/* Sprout Tab: Anti-Addiction Real Outdoor Streak Companion */}
         {activeTab === 'sprout' && (
           <SnooSprout
             sprout={gameState.user.sprout}
@@ -223,6 +327,30 @@ export const App: React.FC = () => {
           />
         )}
       </main>
+
+      {/* Full-Screen True AR Camera Catch Overlay (Pokemon GO Mode) */}
+      {activeARPlant && (
+        <ARCatchStage
+          flora={activeARPlant.flora}
+          variant={activeARPlant.variant}
+          coords={activeARPlant.coords}
+          metersWalked={metersWalked}
+          onCaptured={handleARPlantCaptured}
+          onFlee={() => setActiveARPlant(null)}
+        />
+      )}
+
+      {/* Global Live Camera Scanner Modal (Seek/iNaturalist) */}
+      {showLiveCamera && (
+        <CameraScanner
+          onCapturePlant={(photoUrl, flora) => {
+            handleSolved(flora.id);
+            setShowLiveCamera(false);
+          }}
+          onClose={() => setShowLiveCamera(false)}
+          suggestedFlora={cameraFloraTarget}
+        />
+      )}
 
       {/* Bottom Sticky Arcade Tab Navigation (6 Tabs) */}
       <nav className="fixed bottom-0 left-0 right-0 max-w-2xl mx-auto border-t border-emerald-900/60 bg-emerald-950/90 backdrop-blur-xl px-2 py-2 flex justify-around items-center z-40">
@@ -304,15 +432,6 @@ export const App: React.FC = () => {
           <span>Sprout</span>
         </button>
       </nav>
-
-      {/* Global Live Camera Scanner Modal */}
-      {showLiveCamera && (
-        <CameraScanner
-          onCapturePlant={handleCaptureFromCamera}
-          onClose={() => setShowLiveCamera(false)}
-          suggestedFlora={cameraFloraTarget}
-        />
-      )}
     </div>
   );
 };
