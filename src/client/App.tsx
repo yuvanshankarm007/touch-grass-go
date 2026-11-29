@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Header } from './components/Header';
+import { ExpeditionMap } from './components/ExpeditionMap';
 import { EncounterStage } from './components/EncounterStage';
 import { MyGardenTracker } from './components/MyGardenTracker';
 import { PlantDexGrid } from './components/PlantDexGrid';
@@ -7,17 +8,21 @@ import { CommunityGreenhouse } from './components/CommunityGreenhouse';
 import { SnooSprout } from './components/SnooSprout';
 import { CameraScanner } from './components/CameraScanner';
 import { sound } from './audio/sound';
-import { Sparkles, Sprout, BookOpen, Droplets, Heart } from 'lucide-react';
+import { Map, Sparkles, Sprout, BookOpen, Droplets, Heart } from 'lucide-react';
 import { Flora, GardenPlant } from '../shared/types';
-import { CROPS } from '../shared/crops';
+import { DelugeVariantType } from '../shared/variants';
 
 export const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'encounter' | 'garden' | 'dex' | 'greenhouse' | 'sprout'>('encounter');
+  const [activeTab, setActiveTab] = useState<'map' | 'encounter' | 'garden' | 'dex' | 'greenhouse' | 'sprout'>('map');
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [loading, setLoading] = useState(true);
 
   const [gameState, setGameState] = useState<any>(null);
   const [showLiveCamera, setShowLiveCamera] = useState(false);
+  const [cameraFloraTarget, setCameraFloraTarget] = useState<Flora | undefined>(undefined);
+
+  // Active catch target from map encounter
+  const [activeEncounterTarget, setActiveEncounterTarget] = useState<{ flora: Flora; variant: DelugeVariantType } | null>(null);
 
   useEffect(() => {
     async function loadGame() {
@@ -59,7 +64,6 @@ export const App: React.FC = () => {
     if (!gameState) return;
     handleSolved(flora.id);
 
-    // Also auto-add to garden if user wants or just register in Dex
     setGameState((prev: any) => ({
       ...prev,
       user: {
@@ -70,6 +74,17 @@ export const App: React.FC = () => {
       }
     }));
     setShowLiveCamera(false);
+  };
+
+  const handleStartCatchFromMap = (flora: Flora, variant: DelugeVariantType) => {
+    setActiveEncounterTarget({ flora, variant });
+    setActiveTab('encounter');
+    sound.playImpact();
+  };
+
+  const handleCameraFromMap = (flora: Flora) => {
+    setCameraFloraTarget(flora);
+    setShowLiveCamera(true);
   };
 
   const handleUpdateGarden = (newGarden: GardenPlant[], newStreak?: number) => {
@@ -120,6 +135,25 @@ export const App: React.FC = () => {
     );
   }
 
+  // Choose challenge: map target if engaged, otherwise daily challenge
+  const activeChallenge = activeEncounterTarget
+    ? {
+        date: 'Deluge Encounter',
+        targetId: activeEncounterTarget.flora.id,
+        targetName: `${activeEncounterTarget.flora.name} (${activeEncounterTarget.variant})`,
+        silhouetteSvgPath: activeEncounterTarget.flora.silhouetteSvgPath,
+        color: activeEncounterTarget.flora.color,
+        hints: {
+          category: activeEncounterTarget.flora.category,
+          sunlight: activeEncounterTarget.flora.sun,
+          waterFrequency: `Every ${activeEncounterTarget.flora.waterEveryDays} days`,
+          temperatureRange: `${activeEncounterTarget.flora.tempMin}°C - ${activeEncounterTarget.flora.tempMax}°C`,
+          funClue: activeEncounterTarget.flora.redditLore
+        },
+        hasSolvedToday: gameState.user.unlockedIds.includes(activeEncounterTarget.flora.id)
+      }
+    : gameState.dailyChallenge;
+
   return (
     <div className="min-h-screen bg-[#06130b] text-zinc-100 flex flex-col max-w-2xl mx-auto shadow-2xl relative pb-20">
       {/* Top Header */}
@@ -130,7 +164,10 @@ export const App: React.FC = () => {
         totalFlora={gameState.user.totalFlora}
         soundEnabled={soundEnabled}
         onToggleSound={handleToggleSound}
-        onOpenLiveCamera={() => setShowLiveCamera(true)}
+        onOpenLiveCamera={() => {
+          setCameraFloraTarget(undefined);
+          setShowLiveCamera(true);
+        }}
         onQuickCheckin={() => {
           setActiveTab('sprout');
           sound.playClick();
@@ -139,9 +176,17 @@ export const App: React.FC = () => {
 
       {/* Main Tab Content */}
       <main className="flex-1 overflow-y-auto">
+        {activeTab === 'map' && (
+          <ExpeditionMap
+            onStartCatch={handleStartCatchFromMap}
+            onOpenLiveCamera={handleCameraFromMap}
+            onUnlockDex={handleSolved}
+          />
+        )}
+
         {activeTab === 'encounter' && (
           <EncounterStage
-            challenge={gameState.dailyChallenge}
+            challenge={activeChallenge}
             onSolved={handleSolved}
           />
         )}
@@ -179,8 +224,21 @@ export const App: React.FC = () => {
         )}
       </main>
 
-      {/* Bottom Sticky Arcade Tab Navigation (5 Tabs) */}
+      {/* Bottom Sticky Arcade Tab Navigation (6 Tabs) */}
       <nav className="fixed bottom-0 left-0 right-0 max-w-2xl mx-auto border-t border-emerald-900/60 bg-emerald-950/90 backdrop-blur-xl px-2 py-2 flex justify-around items-center z-40">
+        <button
+          onClick={() => {
+            sound.playClick();
+            setActiveTab('map');
+          }}
+          className={`flex flex-col items-center gap-1 text-[10px] font-black uppercase tracking-wider transition cursor-pointer ${
+            activeTab === 'map' ? 'text-emerald-400 scale-105' : 'text-zinc-500 hover:text-zinc-300'
+          }`}
+        >
+          <Map className="w-4 h-4" />
+          <span>Explore</span>
+        </button>
+
         <button
           onClick={() => {
             sound.playClick();
@@ -191,7 +249,7 @@ export const App: React.FC = () => {
           }`}
         >
           <Sparkles className="w-4 h-4" />
-          <span>Wild</span>
+          <span>Catch</span>
         </button>
 
         <button
@@ -252,6 +310,7 @@ export const App: React.FC = () => {
         <CameraScanner
           onCapturePlant={handleCaptureFromCamera}
           onClose={() => setShowLiveCamera(false)}
+          suggestedFlora={cameraFloraTarget}
         />
       )}
     </div>
