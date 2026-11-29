@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import L from 'leaflet';
-import { Compass, Navigation, Footprints, Droplets, Sparkles, MapPin, Target, Eye, RotateCw, Play, Pause, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Gift, CloudRain, Sun, Moon, Volume2, VolumeX } from 'lucide-react';
+import { Compass, Navigation, Footprints, Droplets, Sparkles, MapPin, Target, Eye, RotateCw, Play, Pause, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Gift, CloudRain, Sun, Moon, Volume2, VolumeX, BookOpenCheck } from 'lucide-react';
 import { sound } from '../audio/sound';
 import { CROPS } from '../../shared/crops';
 import { Flora } from '../../shared/types';
 import { DELUGE_VARIANTS, DelugeVariantType, rollDelugeVariant } from '../../shared/variants';
 import { fetchRealWorldWeather, RealWorldWeather } from '../services/weather';
 import { audioGuide } from '../services/audioGuide';
+import { ExpeditionMemoir } from './ExpeditionMemoir';
 import confetti from 'canvas-confetti';
 
 interface GPSWorldMapProps {
@@ -101,10 +102,13 @@ export const GPSWorldMap: React.FC<GPSWorldMapProps> = ({
   const [walkSpeedMultiplier, setWalkSpeedMultiplier] = useState(1);
   const [isAutoWalking, setIsAutoWalking] = useState(false);
 
+  const [showMemoir, setShowMemoir] = useState(false);
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const playerMarkerRef = useRef<L.Marker | null>(null);
   const playerRadarCircleRef = useRef<L.Circle | null>(null);
+  const trailPathRef = useRef<[number, number][]>([[coords.lat, coords.lng]]);
+  const polylineRef = useRef<L.Polyline | null>(null);
   const spawnMarkersRef = useRef<L.Marker[]>([]);
   const stopMarkersRef = useRef<L.Marker[]>([]);
   const prevCoordsRef = useRef<{ lat: number; lng: number }>(coords);
@@ -190,6 +194,15 @@ export const GPSWorldMap: React.FC<GPSWorldMapProps> = ({
     }).addTo(map);
     playerRadarCircleRef.current = circle;
 
+    // Glowing Footstep Flower Trail (Pikmin Bloom mechanic)
+    const trailLine = L.polyline([[coords.lat, coords.lng]], {
+      color: '#34d399',
+      weight: 4,
+      opacity: 0.85,
+      dashArray: '6, 8'
+    }).addTo(map);
+    polylineRef.current = trailLine;
+
     mapRef.current = map;
 
     // Generate initial spawns
@@ -213,6 +226,12 @@ export const GPSWorldMap: React.FC<GPSWorldMapProps> = ({
     }
 
     mapRef.current.panTo([coords.lat, coords.lng], { animate: true, duration: 0.5 });
+
+    // Update glowing footstep flower trail
+    trailPathRef.current.push([coords.lat, coords.lng]);
+    if (polylineRef.current) {
+      polylineRef.current.setLatLngs(trailPathRef.current);
+    }
 
     // Update distances of existing spawns
     setWildSpawns((prev) =>
@@ -469,12 +488,26 @@ export const GPSWorldMap: React.FC<GPSWorldMapProps> = ({
           </button>
         </div>
 
-        {/* Distance Walked Counter */}
-        <div className="px-3 py-1.5 rounded-2xl bg-zinc-950/90 border border-emerald-700/60 backdrop-blur-md shadow-xl flex items-center gap-2 pointer-events-auto">
-          <Footprints className="w-4 h-4 text-emerald-400" />
-          <div className="text-right">
-            <div className="text-[9px] uppercase tracking-wider text-zinc-400 font-bold">Traveled</div>
-            <div className="text-xs font-black text-white font-mono">{metersWalked}m</div>
+        {/* Distance Walked Counter & Memoir Trigger */}
+        <div className="flex items-center gap-2 pointer-events-auto">
+          <button
+            onClick={() => {
+              sound.playClick();
+              setShowMemoir(true);
+            }}
+            className="p-1.5 px-2.5 rounded-2xl bg-zinc-950/90 border border-emerald-500/80 text-emerald-300 hover:text-white shadow-xl flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider cursor-pointer transition active:scale-95"
+            title="Pikmin-style Daily Lookback Memoir"
+          >
+            <BookOpenCheck className="w-4 h-4 text-emerald-400" />
+            <span className="hidden sm:inline">Memoir</span>
+          </button>
+
+          <div className="px-3 py-1.5 rounded-2xl bg-zinc-950/90 border border-emerald-700/60 backdrop-blur-md shadow-xl flex items-center gap-2">
+            <Footprints className="w-4 h-4 text-emerald-400" />
+            <div className="text-right">
+              <div className="text-[9px] uppercase tracking-wider text-zinc-400 font-bold">Traveled</div>
+              <div className="text-xs font-black text-white font-mono">{metersWalked}m</div>
+            </div>
           </div>
         </div>
       </div>
@@ -645,6 +678,18 @@ export const GPSWorldMap: React.FC<GPSWorldMapProps> = ({
             </button>
           </div>
         </div>
+      )}
+
+      {/* Pikmin Bloom Inspired Evening Expedition Memoir Modal */}
+      {showMemoir && (
+        <ExpeditionMemoir
+          metersWalked={metersWalked}
+          streak={7}
+          dexCount={4}
+          plantsCaughtToday={['Monstera Deliciosa', 'Cherry Tomato']}
+          username="NatureLover"
+          onClose={() => setShowMemoir(false)}
+        />
       )}
     </div>
   );
