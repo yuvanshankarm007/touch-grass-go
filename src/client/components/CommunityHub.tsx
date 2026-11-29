@@ -1,24 +1,30 @@
 import React, { useState } from 'react';
-import { MapPin, MessageSquare, Users, Trophy, Sparkles } from 'lucide-react';
+import { MapPin, MessageSquare, Users, Trophy, Sparkles, Dna, ShieldAlert } from 'lucide-react';
 import { PlantSpottingsFeed } from './PlantSpottingsFeed';
 import { ExpeditionChat } from './ExpeditionChat';
 import { PlantClubs } from './PlantClubs';
 import { BotanicalCompetitions } from './BotanicalCompetitions';
-import { PlantSpotting, ChatMessage, PlantClubGroup, BotanicalCompetition } from '../../shared/types';
+import { GreenhouseAlchemist } from './GreenhouseAlchemist';
+import { BlightRaid } from './BlightRaid';
+import { PlantSpotting, ChatMessage, PlantClubGroup, BotanicalCompetition, GardenPlant } from '../../shared/types';
 import { sound } from '../audio/sound';
 
 interface CommunityHubProps {
   username: string;
   currentCoords: { lat: number; lng: number };
   metersWalked: number;
+  unlockedIds?: string[];
+  onAddHybridToGarden?: (plant: GardenPlant) => void;
 }
 
 export const CommunityHub: React.FC<CommunityHubProps> = ({
   username,
   currentCoords,
-  metersWalked
+  metersWalked,
+  unlockedIds = [],
+  onAddHybridToGarden
 }) => {
-  const [activeSection, setActiveSection] = useState<'spottings' | 'chat' | 'clubs' | 'competitions'>('spottings');
+  const [activeSection, setActiveSection] = useState<'spottings' | 'chat' | 'clubs' | 'competitions' | 'alchemist' | 'raid'>('spottings');
 
   // Pre-seeded realistic Spottings Feed
   const [spottings, setSpottings] = useState<PlantSpotting[]>([
@@ -289,21 +295,21 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* 4-Tab Community Navigation Bar */}
-      <div className="grid grid-cols-4 gap-1 p-1 bg-zinc-950 border border-emerald-900/60 rounded-2xl shadow-xl">
+      {/* 6-Tab Community Navigation Bar */}
+      <div className="grid grid-cols-6 gap-1 p-1 bg-zinc-950 border border-emerald-900/60 rounded-2xl shadow-xl">
         <button
           onClick={() => {
             sound.playClick();
             setActiveSection('spottings');
           }}
-          className={`py-2 px-1 rounded-xl text-[10px] font-black uppercase tracking-wider flex flex-col items-center gap-1 transition cursor-pointer ${
+          className={`py-2 px-1 rounded-xl text-[9px] font-black uppercase tracking-wider flex flex-col items-center gap-1 transition cursor-pointer ${
             activeSection === 'spottings'
               ? 'bg-emerald-600 text-white shadow-md shadow-emerald-950'
               : 'text-zinc-400 hover:text-white'
           }`}
         >
-          <MapPin className="w-4 h-4" />
-          <span>Spottings</span>
+          <MapPin className="w-3.5 h-3.5" />
+          <span>Feed</span>
         </button>
 
         <button
@@ -311,13 +317,13 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
             sound.playClick();
             setActiveSection('chat');
           }}
-          className={`py-2 px-1 rounded-xl text-[10px] font-black uppercase tracking-wider flex flex-col items-center gap-1 transition cursor-pointer ${
+          className={`py-2 px-1 rounded-xl text-[9px] font-black uppercase tracking-wider flex flex-col items-center gap-1 transition cursor-pointer ${
             activeSection === 'chat'
               ? 'bg-emerald-600 text-white shadow-md shadow-emerald-950'
               : 'text-zinc-400 hover:text-white'
           }`}
         >
-          <MessageSquare className="w-4 h-4" />
+          <MessageSquare className="w-3.5 h-3.5" />
           <span>Chat</span>
         </button>
 
@@ -326,13 +332,13 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
             sound.playClick();
             setActiveSection('clubs');
           }}
-          className={`py-2 px-1 rounded-xl text-[10px] font-black uppercase tracking-wider flex flex-col items-center gap-1 transition cursor-pointer ${
+          className={`py-2 px-1 rounded-xl text-[9px] font-black uppercase tracking-wider flex flex-col items-center gap-1 transition cursor-pointer ${
             activeSection === 'clubs'
               ? 'bg-purple-600 text-white shadow-md shadow-purple-950'
               : 'text-zinc-400 hover:text-white'
           }`}
         >
-          <Users className="w-4 h-4" />
+          <Users className="w-3.5 h-3.5" />
           <span>Clubs</span>
         </button>
 
@@ -341,14 +347,44 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
             sound.playClick();
             setActiveSection('competitions');
           }}
-          className={`py-2 px-1 rounded-xl text-[10px] font-black uppercase tracking-wider flex flex-col items-center gap-1 transition cursor-pointer ${
+          className={`py-2 px-1 rounded-xl text-[9px] font-black uppercase tracking-wider flex flex-col items-center gap-1 transition cursor-pointer ${
             activeSection === 'competitions'
               ? 'bg-amber-600 text-white shadow-md shadow-amber-950'
               : 'text-zinc-400 hover:text-white'
           }`}
         >
-          <Trophy className="w-4 h-4" />
-          <span>Tournaments</span>
+          <Trophy className="w-3.5 h-3.5" />
+          <span>Tourneys</span>
+        </button>
+
+        <button
+          onClick={() => {
+            sound.playClick();
+            setActiveSection('alchemist');
+          }}
+          className={`py-2 px-1 rounded-xl text-[9px] font-black uppercase tracking-wider flex flex-col items-center gap-1 transition cursor-pointer ${
+            activeSection === 'alchemist'
+              ? 'bg-teal-600 text-white shadow-md shadow-teal-950'
+              : 'text-zinc-400 hover:text-white'
+          }`}
+        >
+          <Dna className="w-3.5 h-3.5" />
+          <span>Genetics</span>
+        </button>
+
+        <button
+          onClick={() => {
+            sound.playClick();
+            setActiveSection('raid');
+          }}
+          className={`py-2 px-1 rounded-xl text-[9px] font-black uppercase tracking-wider flex flex-col items-center gap-1 transition cursor-pointer ${
+            activeSection === 'raid'
+              ? 'bg-rose-600 text-white shadow-md shadow-rose-950'
+              : 'text-zinc-400 hover:text-white'
+          }`}
+        >
+          <ShieldAlert className="w-3.5 h-3.5" />
+          <span>Raid</span>
         </button>
       </div>
 
@@ -388,6 +424,19 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
             competitions={competitions}
             username={username}
           />
+        )}
+
+        {activeSection === 'alchemist' && (
+          <GreenhouseAlchemist
+            unlockedIds={unlockedIds}
+            onAddHybridToGarden={(plant) => {
+              if (onAddHybridToGarden) onAddHybridToGarden(plant);
+            }}
+          />
+        )}
+
+        {activeSection === 'raid' && (
+          <BlightRaid metersWalked={metersWalked} username={username} />
         )}
       </div>
     </div>

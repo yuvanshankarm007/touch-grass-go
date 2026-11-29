@@ -315,6 +315,16 @@ export const App: React.FC = () => {
               username={gameState.user.username}
               currentCoords={{ lat: 13.0827, lng: 80.2707 }}
               metersWalked={metersWalked}
+              unlockedIds={gameState.user.unlockedIds}
+              onAddHybridToGarden={(hybridPlant) => {
+                setGameState((prev: any) => ({
+                  ...prev,
+                  user: {
+                    ...prev.user,
+                    garden: [hybridPlant, ...(prev.user.garden || [])]
+                  }
+                }));
+              }}
             />
 
             <div className="pt-2 border-t border-emerald-900/60">

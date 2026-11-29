@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import L from 'leaflet';
-import { Compass, Navigation, Footprints, Droplets, Sparkles, MapPin, Target, Eye, RotateCw, Play, Pause, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Gift } from 'lucide-react';
+import { Compass, Navigation, Footprints, Droplets, Sparkles, MapPin, Target, Eye, RotateCw, Play, Pause, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Gift, CloudRain, Sun, Moon, Volume2, VolumeX } from 'lucide-react';
 import { sound } from '../audio/sound';
 import { CROPS } from '../../shared/crops';
 import { Flora } from '../../shared/types';
 import { DELUGE_VARIANTS, DelugeVariantType, rollDelugeVariant } from '../../shared/variants';
+import { fetchRealWorldWeather, RealWorldWeather } from '../services/weather';
+import { audioGuide } from '../services/audioGuide';
 import confetti from 'canvas-confetti';
 
 interface GPSWorldMapProps {
@@ -80,6 +82,12 @@ export const GPSWorldMap: React.FC<GPSWorldMapProps> = ({
   const [botanicalStops, setBotanicalStops] = useState<BotanicalStop[]>([]);
   const [activeStop, setActiveStop] = useState<BotanicalStop | null>(null);
   const [stopSpinning, setStopSpinning] = useState(false);
+  const [weather, setWeather] = useState<RealWorldWeather | null>(null);
+  const [audioGuideActive, setAudioGuideActive] = useState(false);
+
+  useEffect(() => {
+    fetchRealWorldWeather(coords.lat, coords.lng).then((w) => setWeather(w));
+  }, [coords.lat, coords.lng]);
 
   // Spore Incubator (walk 500m to hatch rare flora)
   const [incubatingSeed, setIncubatingSeed] = useState<{ flora: Flora; targetMeters: number; startMeters: number }>({
@@ -413,13 +421,41 @@ export const GPSWorldMap: React.FC<GPSWorldMapProps> = ({
 
       {/* Top Floating HUD: GPS Status, Compass, Distance Walked */}
       <div className="absolute top-3 left-3 right-3 flex items-center justify-between z-10 pointer-events-none">
-        <div className="flex items-center gap-2 pointer-events-auto">
+        <div className="flex items-center gap-1.5 pointer-events-auto">
           <div className="px-3 py-1.5 rounded-2xl bg-zinc-950/90 border border-emerald-700/60 backdrop-blur-md shadow-xl flex items-center gap-2">
             <div className={`w-2.5 h-2.5 rounded-full ${gpsLocked ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
             <div className="text-[10px] font-black uppercase tracking-wider text-emerald-300">
-              {gpsLocked ? `GPS Locked (±${gpsAccuracy}m)` : 'GPS Sim Mode'}
+              {gpsLocked ? `GPS (±${gpsAccuracy}m)` : 'GPS Sim'}
             </div>
           </div>
+
+          {weather && (
+            <div
+              className="px-2.5 py-1.5 rounded-2xl bg-zinc-950/90 border border-cyan-800/80 backdrop-blur-md shadow-xl flex items-center gap-1.5"
+              title={weather.perkDescription}
+            >
+              <span className="text-xs">{weather.icon}</span>
+              <span className="text-[10px] font-black text-cyan-300 font-mono">
+                {weather.temperatureC}°C
+              </span>
+            </div>
+          )}
+
+          <button
+            onClick={() => {
+              sound.playClick();
+              const active = audioGuide.toggle();
+              setAudioGuideActive(active);
+            }}
+            className={`p-2 rounded-2xl border backdrop-blur-md shadow-xl cursor-pointer transition ${
+              audioGuideActive
+                ? 'bg-emerald-950 border-emerald-400 text-emerald-300 animate-pulse'
+                : 'bg-zinc-950/90 border-zinc-700 text-zinc-400 hover:text-white'
+            }`}
+            title="Hands-Free Naturalist Audio Walking Guide"
+          >
+            {audioGuideActive ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+          </button>
 
           <button
             onClick={() => {

@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { GardenPlant, Flora } from '../../shared/types';
 import { CROPS } from '../../shared/crops';
-import { Plus, Droplets, Camera, Sparkles, Share2, AlertCircle, Heart, CheckCircle2, Clock, MapPin } from 'lucide-react';
+import { Plus, Droplets, Camera, Sparkles, Share2, AlertCircle, Heart, CheckCircle2, Clock, MapPin, Music, FileText } from 'lucide-react';
 import { sound } from '../audio/sound';
+import { plantWave } from '../audio/plantWave';
+import { HerbariumExporter } from './HerbariumExporter';
 import confetti from 'canvas-confetti';
 import { CameraScanner } from './CameraScanner';
 import { RedditPostJourney } from './RedditPostJourney';
@@ -26,6 +28,8 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
   // Active modal targets
   const [activeCameraPlant, setActiveCameraPlant] = useState<GardenPlant | null>(null);
   const [activeSharePlant, setActiveSharePlant] = useState<GardenPlant | null>(null);
+  const [herbariumPlant, setHerbariumPlant] = useState<GardenPlant | null>(null);
+  const [plantWaveActive, setPlantWaveActive] = useState(false);
 
   // Calculate plant health & watering status (Tamagotchi / Forest loop)
   const getPlantHealth = (plant: GardenPlant, crop: Flora) => {
@@ -171,15 +175,34 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
           </h2>
         </div>
 
-        <button
-          onClick={() => {
-            sound.playClick();
-            setShowAddModal(true);
-          }}
-          className="px-3.5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 text-white font-bold text-xs uppercase tracking-wider rounded-xl flex items-center gap-1.5 shadow-md shadow-emerald-950 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" /> Add Plant
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => {
+              sound.playClick();
+              const active = plantWave.toggle(0.85);
+              setPlantWaveActive(active);
+            }}
+            className={`px-3 py-2 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 border transition cursor-pointer ${
+              plantWaveActive
+                ? 'bg-emerald-950 border-emerald-400 text-emerald-300 animate-pulse shadow-lg'
+                : 'bg-zinc-900 border-zinc-700 text-zinc-400 hover:text-white'
+            }`}
+            title="Procedural Biodata Lo-Fi Ambient Synth"
+          >
+            <Music className="w-4 h-4" />
+            <span>{plantWaveActive ? 'PlantWave ON' : 'PlantWave'}</span>
+          </button>
+
+          <button
+            onClick={() => {
+              sound.playClick();
+              setShowAddModal(true);
+            }}
+            className="px-3.5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 text-white font-bold text-xs uppercase tracking-wider rounded-xl flex items-center gap-1.5 shadow-md shadow-emerald-950 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" /> Add Plant
+          </button>
+        </div>
       </div>
 
       {/* Plants List */}
@@ -236,16 +259,29 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
                   </div>
                 </div>
 
-                <button
-                  onClick={() => {
-                    sound.playClick();
-                    setActiveSharePlant(plant);
-                  }}
-                  className="p-2 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-emerald-500 text-zinc-300 hover:text-white transition cursor-pointer"
-                  title="Share journey to Reddit"
-                >
-                  <Share2 className="w-4 h-4 text-orange-400" />
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => {
+                      sound.playClick();
+                      setHerbariumPlant(plant);
+                    }}
+                    className="p-2 rounded-xl bg-zinc-900 border border-amber-800/80 hover:border-amber-500 text-amber-300 transition cursor-pointer"
+                    title="Export Victorian Herbarium Specimen Folio"
+                  >
+                    <FileText className="w-4 h-4" />
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      sound.playClick();
+                      setActiveSharePlant(plant);
+                    }}
+                    className="p-2 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-emerald-500 text-zinc-300 hover:text-white transition cursor-pointer"
+                    title="Share journey to Reddit"
+                  >
+                    <Share2 className="w-4 h-4 text-orange-400" />
+                  </button>
+                </div>
               </div>
 
               {/* Milestone Progress Stepper */}
@@ -427,6 +463,16 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
           crop={CROPS.find((c) => c.id === activeSharePlant.cropId)}
           streak={streak}
           onClose={() => setActiveSharePlant(null)}
+        />
+      )}
+
+      {/* Victorian Botanist Herbarium Folio Exporter Modal */}
+      {herbariumPlant && (
+        <HerbariumExporter
+          plant={herbariumPlant}
+          flora={CROPS.find((c) => c.id === herbariumPlant.cropId) || CROPS[0]}
+          username="NatureLover"
+          onClose={() => setHerbariumPlant(null)}
         />
       )}
     </div>
