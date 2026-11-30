@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { MapPin, MessageSquare, Users, Trophy, Sparkles, Dna, ShieldAlert } from 'lucide-react';
 import { PlantSpottingsFeed } from './PlantSpottingsFeed';
 import { ExpeditionChat } from './ExpeditionChat';
@@ -200,8 +200,48 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
     }
   ]);
 
+  // Sync with Devvit Redis backend on mount
+  useEffect(() => {
+    async function loadCommunityData() {
+      try {
+        const [spotRes, chatRes, groupRes] = await Promise.all([
+          fetch('/api/spottings').then((r) => r.json()).catch(() => null),
+          fetch('/api/chat/messages?channelId=global').then((r) => r.json()).catch(() => null),
+          fetch('/api/groups').then((r) => r.json()).catch(() => null)
+        ]);
+
+        if (spotRes?.success && Array.isArray(spotRes.spottings) && spotRes.spottings.length > 0) {
+          setSpottings((prev) => {
+            const serverIds = new Set(spotRes.spottings.map((s: any) => s.id));
+            const uniqueLocal = prev.filter((s) => !serverIds.has(s.id));
+            return [...spotRes.spottings, ...uniqueLocal];
+          });
+        }
+
+        if (chatRes?.success && Array.isArray(chatRes.messages) && chatRes.messages.length > 0) {
+          setMessages((prev) => {
+            const serverIds = new Set(chatRes.messages.map((m: any) => m.id));
+            const uniqueLocal = prev.filter((m) => !serverIds.has(m.id));
+            return [...uniqueLocal, ...chatRes.messages];
+          });
+        }
+
+        if (groupRes?.success && Array.isArray(groupRes.groups) && groupRes.groups.length > 0) {
+          setGroups((prev) => {
+            const serverIds = new Set(groupRes.groups.map((g: any) => g.id));
+            const uniqueLocal = prev.filter((g) => !serverIds.has(g.id));
+            return [...groupRes.groups, ...uniqueLocal];
+          });
+        }
+      } catch (err) {
+        console.warn('Community server data fetch fallback to local:', err);
+      }
+    }
+    loadCommunityData();
+  }, []);
+
   // Handlers
-  const handleAddSpotting = (newSpotting: Omit<PlantSpotting, 'id' | 'upvotes' | 'createdAt'>) => {
+  const handleAddSpotting = async (newSpotting: Omit<PlantSpotting, 'id' | 'upvotes' | 'createdAt'>) => {
     const spotting: PlantSpotting = {
       ...newSpotting,
       id: `spot-${Date.now()}`,
@@ -210,9 +250,19 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
       createdAt: new Date().toISOString()
     };
     setSpottings([spotting, ...spottings]);
+
+    try {
+      await fetch('/api/spottings/post', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newSpotting)
+      });
+    } catch (e) {
+      console.warn('Offline fallback for spotting post:', e);
+    }
   };
 
-  const handleUpvoteSpotting = (spottingId: string) => {
+  const handleUpvoteSpotting = async (spottingId: string) => {
     setSpottings((prev) =>
       prev.map((s) => {
         if (s.id === spottingId) {
@@ -226,9 +276,19 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
         return s;
       })
     );
+
+    try {
+      await fetch('/api/spottings/vote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ spottingId })
+      });
+    } catch (e) {
+      console.warn('Offline fallback for spotting vote:', e);
+    }
   };
 
-  const handleSendMessage = (text: string, channelId: string) => {
+  const handleSendMessage = async (text: string, channelId: string) => {
     const newMsg: ChatMessage = {
       id: `msg-${Date.now()}`,
       channelId,
@@ -238,6 +298,16 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
       createdAt: new Date().toISOString()
     };
     setMessages((prev) => [...prev, newMsg]);
+
+    try {
+      await fetch('/api/chat/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ channelId, text })
+      });
+    } catch (e) {
+      console.warn('Offline fallback for chat send:', e);
+    }
 
     // Simulated responsive trainer reply after 2 seconds
     setTimeout(() => {
@@ -260,7 +330,7 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
     }, 2000);
   };
 
-  const handleJoinGroup = (groupId: string, inviteCode?: string) => {
+  const handleJoinGroup = async (groupId: string, inviteCode?: string) => {
     setGroups((prev) =>
       prev.map((g) => {
         if (g.id === groupId) {
@@ -274,6 +344,16 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
       })
     );
     setActiveClubId(groupId);
+
+    try {
+      await fetch('/api/groups/join', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clubId: groupId, inviteCode })
+      });
+    } catch (e) {
+      console.warn('Offline fallback for club join:', e);
+    }
   };
 
   const handleCreateGroup = (

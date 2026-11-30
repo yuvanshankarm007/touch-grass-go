@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import L from 'leaflet';
-import { Compass, Navigation, Footprints, Droplets, Sparkles, MapPin, Target, Eye, RotateCw, Play, Pause, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Gift, CloudRain, Sun, Moon, Volume2, VolumeX, BookOpenCheck } from 'lucide-react';
+import { Compass, Navigation, Footprints, Droplets, Sparkles, MapPin, Target, Eye, RotateCw, Play, Pause, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Gift, CloudRain, Sun, Moon, Volume2, VolumeX, BookOpenCheck, Wind } from 'lucide-react';
 import { sound } from '../audio/sound';
+import { natureSoundscape } from '../audio/natureSynth';
 import { CROPS } from '../../shared/crops';
 import { Flora } from '../../shared/types';
 import { DELUGE_VARIANTS, DelugeVariantType, rollDelugeVariant } from '../../shared/variants';
@@ -85,6 +86,7 @@ export const GPSWorldMap: React.FC<GPSWorldMapProps> = ({
   const [stopSpinning, setStopSpinning] = useState(false);
   const [weather, setWeather] = useState<RealWorldWeather | null>(null);
   const [audioGuideActive, setAudioGuideActive] = useState(false);
+  const [natureSoundActive, setNatureSoundActive] = useState(false);
 
   useEffect(() => {
     fetchRealWorldWeather(coords.lat, coords.lng).then((w) => setWeather(w));
@@ -474,6 +476,23 @@ export const GPSWorldMap: React.FC<GPSWorldMapProps> = ({
             title="Hands-Free Naturalist Audio Walking Guide"
           >
             {audioGuideActive ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+          </button>
+
+          {/* Procedural Nature Soundscape (Organic Canopy Breeze & Crickets) */}
+          <button
+            onClick={() => {
+              sound.playClick();
+              const active = natureSoundscape.toggle(!weather?.isDay);
+              setNatureSoundActive(active);
+            }}
+            className={`p-2 rounded-2xl border backdrop-blur-md shadow-xl cursor-pointer transition ${
+              natureSoundActive
+                ? 'bg-teal-950 border-teal-400 text-teal-300 animate-pulse'
+                : 'bg-zinc-950/90 border-zinc-700 text-zinc-400 hover:text-white'
+            }`}
+            title="Procedural Ambient Nature Soundscape (Breeze & Fauna)"
+          >
+            <Wind className="w-4 h-4" />
           </button>
 
           <button

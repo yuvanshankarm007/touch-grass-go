@@ -1,29 +1,23 @@
 import React, { useState } from 'react';
-import { Sparkles, Dna, ArrowRight, CheckCircle2, RotateCcw, AlertCircle, Info } from 'lucide-react';
+import { Sparkles, Dna, ArrowRight, CheckCircle2, RotateCcw, AlertCircle, Info, Moon, CloudRain, Sun } from 'lucide-react';
 import { CROPS } from '../../shared/crops';
 import { Flora, GardenPlant } from '../../shared/types';
+import { calculateHybridOffspring, HybridOffspringResult } from '../../shared/weatherGenetics';
 import { sound } from '../audio/sound';
 import confetti from 'canvas-confetti';
 
 interface GreenhouseAlchemistProps {
   unlockedIds: string[];
   onAddHybridToGarden: (plant: GardenPlant) => void;
-}
-
-interface HybridCultivar {
-  name: string;
-  scientificName: string;
-  parentAName: string;
-  parentBName: string;
-  color: string;
-  traits: string[];
-  rarity: 'Rare' | 'Legendary';
-  perk: string;
+  weatherCondition?: string;
+  isDay?: boolean;
 }
 
 export const GreenhouseAlchemist: React.FC<GreenhouseAlchemistProps> = ({
   unlockedIds,
-  onAddHybridToGarden
+  onAddHybridToGarden,
+  weatherCondition = 'Sunny',
+  isDay = true
 }) => {
   const availableFlora = CROPS.filter((c) => unlockedIds.includes(c.id));
   const fallbackList = availableFlora.length >= 2 ? availableFlora : CROPS.slice(0, 4);
@@ -31,7 +25,7 @@ export const GreenhouseAlchemist: React.FC<GreenhouseAlchemistProps> = ({
   const [parentAId, setParentAId] = useState(fallbackList[0].id);
   const [parentBId, setParentBId] = useState(fallbackList[1].id);
   const [isBreeding, setIsBreeding] = useState(false);
-  const [hybridResult, setHybridResult] = useState<HybridCultivar | null>(null);
+  const [hybridResult, setHybridResult] = useState<HybridOffspringResult | null>(null);
 
   const parentA = CROPS.find((c) => c.id === parentAId) || CROPS[0];
   const parentB = CROPS.find((c) => c.id === parentBId) || CROPS[1];
@@ -44,25 +38,7 @@ export const GreenhouseAlchemist: React.FC<GreenhouseAlchemistProps> = ({
       sound.playCatchFanfare();
       confetti({ particleCount: 90, spread: 80, origin: { y: 0.5 } });
 
-      // Generate hybrid name & blended traits
-      const hybridName = `${parentA.name.split(' ')[0]} ${parentB.name.split(' ').slice(-1)[0]} Hybrid`;
-      const scientificName = `${parentA.scientificName.split(' ')[0]} × ${parentB.scientificName.split(' ')[1] || 'hybridus'}`;
-
-      const hybrid: HybridCultivar = {
-        name: hybridName,
-        scientificName,
-        parentAName: parentA.name,
-        parentBName: parentB.name,
-        color: Math.random() > 0.5 ? parentA.color : parentB.color,
-        traits: [
-          `Dominant Trait: ${parentA.category} Photoperiod Resistance`,
-          `Recessive Trait: ${parentB.sun} Tolerance`,
-          'Blended Cell Wall Pigmentation'
-        ],
-        rarity: 'Legendary',
-        perk: '+100% Growth Speed & Immune to Drought'
-      };
-
+      const hybrid = calculateHybridOffspring(parentA, parentB, weatherCondition, isDay);
       setHybridResult(hybrid);
       setIsBreeding(false);
 
@@ -70,12 +46,12 @@ export const GreenhouseAlchemist: React.FC<GreenhouseAlchemistProps> = ({
       const newPlant: GardenPlant = {
         id: `hybrid-${Date.now()}`,
         cropId: parentA.id,
-        nickname: `✨ ${hybridName}`,
+        nickname: `✨ ${hybrid.name}`,
         sownDate: new Date().toISOString().split('T')[0],
         currentStageIndex: 1,
         lastWateredDate: new Date().toISOString().split('T')[0],
         photoHistory: [],
-        variant: 'Variegated'
+        variant: hybrid.variant
       };
       onAddHybridToGarden(newPlant);
     }, 1500);
@@ -95,6 +71,29 @@ export const GreenhouseAlchemist: React.FC<GreenhouseAlchemistProps> = ({
           <p className="text-xs text-zinc-400">Cross-pollinate discovered flora to breed mythical hybrid cultivars</p>
         </div>
         <Dna className="w-6 h-6 text-emerald-400 animate-pulse" />
+      </div>
+
+      {/* Real-world Microclimate Synergy Indicator */}
+      <div className="flex items-center justify-between p-2.5 rounded-2xl bg-emerald-950/40 border border-emerald-800/60 text-xs">
+        <div className="flex items-center gap-2">
+          {weatherCondition === 'Night' || !isDay ? (
+            <Moon className="w-4 h-4 text-purple-400 animate-pulse" />
+          ) : weatherCondition === 'Rainy' ? (
+            <CloudRain className="w-4 h-4 text-cyan-400 animate-bounce" />
+          ) : (
+            <Sun className="w-4 h-4 text-amber-400" />
+          )}
+          <span className="font-bold text-zinc-200">
+            {weatherCondition === 'Night' || !isDay
+              ? '🌙 Lunar Synthesis Active: +180% Mythic Shadow & Mirage Cross-Breeding'
+              : weatherCondition === 'Rainy'
+              ? '🌧️ Monsoon Mist Active: +120% Hydration Guttation Mutations'
+              : '☀️ Solar Resonance Active: High UV Chrome Pigmentation Boost'}
+          </span>
+        </div>
+        <span className="text-[10px] uppercase font-black px-2 py-0.5 rounded-full bg-emerald-900/60 text-emerald-300 border border-emerald-700">
+          Real-Time Sync
+        </span>
       </div>
 
       {/* Parent Selectors */}

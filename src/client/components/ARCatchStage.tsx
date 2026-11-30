@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import confetti from 'canvas-confetti';
-import { Camera, RefreshCw, X, Target, Sparkles, Navigation, CheckCircle2, RotateCcw, Footprints, Shield } from 'lucide-react';
+import { Camera, RefreshCw, X, Target, Sparkles, Navigation, CheckCircle2, RotateCcw, Footprints, Shield, Compass, ArrowLeft, ArrowRight } from 'lucide-react';
 import { Flora } from '../../shared/types';
 import { DELUGE_VARIANTS, DelugeVariantType } from '../../shared/variants';
 import { sound } from '../audio/sound';
@@ -28,6 +28,29 @@ export const ARCatchStage: React.FC<ARCatchStageProps> = ({
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraFacing, setCameraFacing] = useState<'environment' | 'user'>('environment');
   const [cameraError, setCameraError] = useState<string | null>(null);
+
+  // AR Spatial Compass & Gyro Tracking
+  const [bearingOffset, setBearingOffset] = useState<number>(0);
+  const [hasGyro, setHasGyro] = useState<boolean>(false);
+
+  useEffect(() => {
+    function handleOrientation(e: DeviceOrientationEvent) {
+      if (e.gamma !== null && e.gamma !== undefined) {
+        setHasGyro(true);
+        const clamped = Math.max(-40, Math.min(40, e.gamma));
+        setBearingOffset(clamped);
+      }
+    }
+
+    if (typeof window !== 'undefined' && 'DeviceOrientationEvent' in window) {
+      window.addEventListener('deviceorientation', handleOrientation);
+    }
+    return () => {
+      if (typeof window !== 'undefined' && 'DeviceOrientationEvent' in window) {
+        window.removeEventListener('deviceorientation', handleOrientation);
+      }
+    };
+  }, []);
 
   // Ball drag and toss position
   const [ballPos, setBallPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -308,9 +331,58 @@ export const ARCatchStage: React.FC<ARCatchStageProps> = ({
 
       {/* 3. Center AR Target Area (The Wild Plant in Real Space) */}
       <div className="relative z-10 flex-1 w-full max-w-md flex flex-col items-center justify-center">
+        {/* Spatial Compass HUD Guidance */}
+        {catchState === 'aiming' && (
+          <div className="absolute top-2 left-1/2 -translate-x-1/2 flex items-center gap-2 z-30">
+            {Math.abs(bearingOffset) > 12 ? (
+              <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-950/80 border border-amber-500/80 text-amber-300 text-xs font-black tracking-wider uppercase animate-pulse shadow-lg backdrop-blur-md">
+                {bearingOffset > 12 ? (
+                  <>
+                    <span>PAN RIGHT</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                    <span className="font-mono text-[10px]">+{Math.round(bearingOffset)}°</span>
+                  </>
+                ) : (
+                  <>
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>PAN LEFT</span>
+                    <span className="font-mono text-[10px]">{Math.round(bearingOffset)}°</span>
+                  </>
+                )}
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-950/80 border border-emerald-400 text-emerald-300 text-xs font-black tracking-wider uppercase backdrop-blur-md shadow-[0_0_15px_rgba(52,211,153,0.6)]">
+                <Target className="w-3.5 h-3.5 animate-spin duration-3000" />
+                <span>LOCKED IN RETICLE!</span>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Desktop / Non-Gyro Manual Camera Pan Slider */}
+        {!hasGyro && catchState === 'aiming' && (
+          <div className="absolute top-11 left-1/2 -translate-x-1/2 flex items-center gap-2 px-3 py-1 rounded-xl bg-black/60 border border-zinc-700/60 backdrop-blur-sm z-30">
+            <Compass className="w-3 h-3 text-zinc-400" />
+            <span className="text-[10px] text-zinc-400 font-bold uppercase">Pan Lens:</span>
+            <input
+              type="range"
+              min="-35"
+              max="35"
+              value={bearingOffset}
+              onChange={(e) => setBearingOffset(parseFloat(e.target.value))}
+              className="w-24 h-1.5 bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-emerald-400"
+            />
+          </div>
+        )}
+
         {/* Plant Model (disappears into capsule when caught or wobbling) */}
         {catchState === 'aiming' && (
-          <div className="relative flex flex-col items-center justify-center animate-bounce duration-1000">
+          <div
+            className="relative flex flex-col items-center justify-center animate-bounce duration-1000 transition-transform duration-100"
+            style={{
+              transform: `translateX(${bearingOffset * -4.5}px)`
+            }}
+          >
             {/* Shrinking Pokémon GO Capture Target Ring */}
             <div
               style={{
