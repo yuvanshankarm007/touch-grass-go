@@ -7,6 +7,17 @@ class SoundEngine {
   private ctx: AudioContext | null = null;
   public enabled: boolean = true;
 
+  // Mobile vibration haptic feedback
+  triggerHaptic(pattern: number | number[]) {
+    if (typeof window !== 'undefined' && 'navigator' in window && typeof navigator.vibrate === 'function') {
+      try {
+        navigator.vibrate(pattern);
+      } catch {
+        // Safe fallback for devices/browsers that restrict haptics
+      }
+    }
+  }
+
   private getContext(): AudioContext | null {
     if (!this.enabled) return null;
     if (!this.ctx && typeof window !== 'undefined') {
@@ -44,6 +55,7 @@ class SoundEngine {
 
   // Ball hit plant sound
   playImpact() {
+    this.triggerHaptic(40);
     const ctx = this.getContext();
     if (!ctx) return;
     const osc = ctx.createOscillator();
@@ -65,6 +77,7 @@ class SoundEngine {
 
   // Suspenseful Pokéball wobble tick (1... 2... 3...)
   playWobble(pitchMultiplier: number = 1.0) {
+    this.triggerHaptic([30, 40, 30]);
     const ctx = this.getContext();
     if (!ctx) return;
     const osc = ctx.createOscillator();
@@ -87,6 +100,7 @@ class SoundEngine {
 
   // "Gotcha!" Pokémon victory fanfare
   playCatchFanfare() {
+    this.triggerHaptic([50, 60, 80, 60, 150]);
     const ctx = this.getContext();
     if (!ctx) return;
     // Classic 5-note victory arpeggio: G4 -> C5 -> E5 -> G5 -> C6
@@ -134,6 +148,7 @@ class SoundEngine {
 
   // UI click
   playClick() {
+    this.triggerHaptic(15);
     const ctx = this.getContext();
     if (!ctx) return;
     const osc = ctx.createOscillator();
@@ -155,6 +170,7 @@ class SoundEngine {
 
   // Error buzz
   playError() {
+    this.triggerHaptic([60, 40, 60]);
     const ctx = this.getContext();
     if (!ctx) return;
     const osc = ctx.createOscillator();

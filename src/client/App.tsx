@@ -23,7 +23,26 @@ export const App: React.FC = () => {
   const [loading, setLoading] = useState(true);
 
   const [gameState, setGameState] = useState<any>(null);
-  const [metersWalked, setMetersWalked] = useState<number>(185);
+  const [metersWalked, setMetersWalked] = useState<number>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('tg_meters_walked');
+      if (saved) {
+        const val = parseInt(saved, 10);
+        if (!isNaN(val)) return val;
+      }
+    }
+    return 185;
+  });
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('tg_meters_walked', metersWalked.toString());
+      } catch (e) {
+        console.warn('Could not save metersWalked to localStorage', e);
+      }
+    }
+  }, [metersWalked]);
 
   // Active full-screen AR catch target (Pokemon GO mode)
   const [activeARPlant, setActiveARPlant] = useState<{
@@ -44,6 +63,32 @@ export const App: React.FC = () => {
       try {
         const res = await fetch('/api/init');
         const data = await res.json();
+
+        // Merge offline local storage if present (Field resilience)
+        if (typeof window !== 'undefined' && data?.user) {
+          try {
+            const savedGarden = localStorage.getItem('tg_user_garden');
+            if (savedGarden) {
+              const parsedGarden = JSON.parse(savedGarden);
+              if (Array.isArray(parsedGarden) && parsedGarden.length > 0) {
+                const existingIds = new Set((data.user.garden || []).map((p: any) => p.id));
+                const uniqueLocal = parsedGarden.filter((p: any) => !existingIds.has(p.id));
+                data.user.garden = [...uniqueLocal, ...(data.user.garden || [])];
+              }
+            }
+            const savedUnlocked = localStorage.getItem('tg_unlocked_ids');
+            if (savedUnlocked) {
+              const parsedUnlocked = JSON.parse(savedUnlocked);
+              if (Array.isArray(parsedUnlocked)) {
+                data.user.unlockedIds = Array.from(new Set([...(data.user.unlockedIds || []), ...parsedUnlocked]));
+                data.user.dexCount = data.user.unlockedIds.length;
+              }
+            }
+          } catch (e) {
+            console.warn('LocalStorage hydration error:', e);
+          }
+        }
+
         setGameState(data);
       } catch (e) {
         console.error('Failed to load game state:', e);
@@ -53,6 +98,22 @@ export const App: React.FC = () => {
     }
     loadGame();
   }, []);
+
+  // Save changes to localStorage whenever user state updates
+  useEffect(() => {
+    if (gameState?.user && typeof window !== 'undefined') {
+      try {
+        if (gameState.user.garden) {
+          localStorage.setItem('tg_user_garden', JSON.stringify(gameState.user.garden));
+        }
+        if (gameState.user.unlockedIds) {
+          localStorage.setItem('tg_unlocked_ids', JSON.stringify(gameState.user.unlockedIds));
+        }
+      } catch (e) {
+        console.warn('Could not persist user state to localStorage', e);
+      }
+    }
+  }, [gameState?.user]);
 
   const handleToggleSound = () => {
     sound.enabled = !soundEnabled;
