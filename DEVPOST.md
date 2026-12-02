@@ -21,7 +21,7 @@ We asked ourselves: *What if an interactive Reddit post didn't try to keep you t
 ## 🎮 What Touch Grass GO Does
 
 ### 1. Real-World Leaflet GPS Map & 50m Radar (`GPSWorldMap.tsx`)
-* Uses real device GPS (`navigator.geolocation.watchPosition`) to place your avatar on a sleek, dark-mode CartoDB street map of your actual neighborhood.
+* Uses real device GPS (`navigator.geolocation.watchPosition`) to place your avatar on a sleek, dark-mode OpenStreetMap & tactical canvas street map of your actual neighborhood.
 * A live 50-meter radar circle pulses around your character. Wild botanical specimens spawn at realistic 25m–90m distances, requiring you to physically walk within 50 meters to encounter them.
 * An intuitive on-screen walking joypad allows simulated testing for desktop and indoor play.
 
@@ -73,7 +73,7 @@ We asked ourselves: *What if an interactive Reddit post didn't try to keep you t
 ┌────────────────────────────────────────────────────────┐
 │ Client (Vite 8 + React 19 + Tailwind v4 + Leaflet)     │
 │ • Full-screen WebRTC AR camera & parabolic toss physics│
-│ • CartoDB dark-mode GPS street map & 50m radar circle  │
+│ • Dark-mode OpenStreetMap + tactical grid & 50m radar   │
 │ • Pikmin Bloom glowing footstep flower trail polyline  │
 │ • Procedural Web Audio biodata synthesizer (PlantWave) │
 └───────────────────────────┬────────────────────────────┘
@@ -105,5 +105,5 @@ We asked ourselves: *What if an interactive Reddit post didn't try to keep you t
 
 ## 📈 Accomplishments We're Proud Of
 * **Complete Pokémon GO Experience Inside Devvit**: Built a full real-world GPS overworld map with 50m radar, spore hatching, and full-screen WebRTC AR camera catching directly inside a Reddit interactive post.
-* **Zero Asset Lag & Sub-Second Builds**: Production bundle builds in **787ms** with procedural Web Audio synthesis and zero heavy external 3D engine dependencies.
+* **Zero Asset Lag & Fast Builds**: Production bundle builds in **~1.7s** with procedural Web Audio synthesis and zero heavy external 3D engine dependencies.
 * **Positive Social Impact**: Transforms Reddit from a screen-bound scrolling trap into an active, healthy, and educational outdoor habit.
