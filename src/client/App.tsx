@@ -16,8 +16,17 @@ import { Flora, GardenPlant } from '../shared/types';
 import { DelugeVariantType } from '../shared/variants';
 import { CROPS } from '../shared/crops';
 
+type AppTab = 'map' | 'encounter' | 'garden' | 'dex' | 'community' | 'sprout';
+const VALID_TABS: readonly AppTab[] = ['map', 'encounter', 'garden', 'dex', 'community', 'sprout'];
+
 export const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'map' | 'encounter' | 'garden' | 'dex' | 'community' | 'sprout'>('map');
+  const [activeTab, setActiveTab] = useState<AppTab>(() => {
+    if (typeof window !== 'undefined') {
+      const param = new URLSearchParams(window.location.search).get('tab') as AppTab | null;
+      if (param && VALID_TABS.includes(param)) return param;
+    }
+    return 'map';
+  });
   const [mapMode, setMapMode] = useState<'gps' | 'retro'>('gps'); // GPS Real-World vs Retro 8-bit
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -49,7 +58,16 @@ export const App: React.FC = () => {
     flora: Flora;
     variant: DelugeVariantType;
     coords: { lat: number; lng: number };
-  } | null>(null);
+  } | null>(() => {
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('ar') === '1') {
+      return {
+        flora: CROPS[0],
+        variant: 'Variegated',
+        coords: { lat: 13.0827, lng: 80.2707 }
+      };
+    }
+    return null;
+  });
 
   // Global Camera Scanner modal (Seek/iNaturalist)
   const [showLiveCamera, setShowLiveCamera] = useState(false);

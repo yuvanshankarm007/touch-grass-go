@@ -17,6 +17,9 @@ interface CommunityHubProps {
   onAddHybridToGarden?: (plant: GardenPlant) => void;
 }
 
+type CommunitySection = 'spottings' | 'chat' | 'clubs' | 'competitions' | 'alchemist' | 'raid';
+const VALID_SECTIONS: readonly CommunitySection[] = ['spottings', 'chat', 'clubs', 'competitions', 'alchemist', 'raid'];
+
 export const CommunityHub: React.FC<CommunityHubProps> = ({
   username,
   currentCoords,
@@ -24,7 +27,13 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
   unlockedIds = [],
   onAddHybridToGarden
 }) => {
-  const [activeSection, setActiveSection] = useState<'spottings' | 'chat' | 'clubs' | 'competitions' | 'alchemist' | 'raid'>('spottings');
+  const [activeSection, setActiveSection] = useState<CommunitySection>(() => {
+    if (typeof window !== 'undefined') {
+      const param = new URLSearchParams(window.location.search).get('section') as CommunitySection | null;
+      if (param && VALID_SECTIONS.includes(param)) return param;
+    }
+    return 'spottings';
+  });
 
   // Pre-seeded realistic Spottings Feed
   const [spottings, setSpottings] = useState<PlantSpotting[]>([
