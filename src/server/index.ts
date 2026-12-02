@@ -6,6 +6,7 @@ import { CROPS } from '../shared/crops';
 import { getDailyPlantIndex, getTodayDateString } from '../shared/seed';
 import { calculateStreak, calculateBadges, getSproutEvolution } from '../shared/garden';
 import { GardenPlant } from '../shared/types';
+import { buildWeatherFromOpenMeteo, getFallbackWeather } from '../shared/weatherParser';
 
 const app = new Hono();
 
@@ -479,6 +480,49 @@ app.get('/api/competitions', async (c) => {
     activeCompetitionsCount: 3,
     note: 'Real-time Redis tournament leaderboards active'
   });
+});
+
+// 15. Weather Proxy (Devvit CSP-safe server-side Open-Meteo fetch)
+app.get('/api/weather', async (c) => {
+  const lat = Number(c.req.query('lat'));
+  const lng = Number(c.req.query('lng'));
+
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    return c.json({ success: true, source: 'fallback', weather: getFallbackWeather() });
+  }
+
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}&current=temperature_2m,relative_humidity_2m,is_day,precipitation,weather_code`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) throw new Error(`Open-Meteo HTTP ${res.status}`);
+    const data = await res.json();
+    return c.json({
+      success: true,
+      source: 'open-meteo',
+      weather: buildWeatherFromOpenMeteo(data)
+    });
+  } catch (err) {
+    console.warn('[Weather Proxy fallback]', err);
+    return c.json({
+      success: true,
+      source: 'fallback',
+      weather: getFallbackWeather()
+    });
+  }
+});
+
+// 16. Devvit Moderator Menu: Spawn Interactive Post
+app.post('/internal/menu/post-create', async (c) => {
+  const { subredditName } = getContext();
+  try {
+    const post = await reddit.submitCustomPost({
+      subredditName,
+      title: '🌿 Touch Grass GO — Daily PlantDex & Communal Greenhouse'
+    });
+    return c.json({ navigateTo: post.url });
+  } catch (err: any) {
+    return c.json({ showToast: `Could not create post: ${err?.message || 'Unknown error'}` }, 500);
+  }
 });
 
 serve({

@@ -154,7 +154,7 @@ export const GPSWorldMap: React.FC<GPSWorldMapProps> = ({
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
 
-    // Dark-mode map styling (CartoDB Dark Matter)
+    // Dark tactical grid canvas base (100% offline & Devvit CSP-safe fallback)
     const map = L.map(mapContainerRef.current, {
       center: [coords.lat, coords.lng],
       zoom: 18,
@@ -162,9 +162,48 @@ export const GPSWorldMap: React.FC<GPSWorldMapProps> = ({
       attributionControl: false
     });
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      maxZoom: 20,
-      subdomains: 'abcd'
+    const TacticalGridLayer = L.GridLayer.extend({
+      createTile: function (tileCoords: L.Coords) {
+        const tile = document.createElement('canvas');
+        const size = this.getTileSize();
+        tile.width = size.x;
+        tile.height = size.y;
+        const ctx = tile.getContext('2d');
+        if (ctx) {
+          ctx.fillStyle = '#09150f';
+          ctx.fillRect(0, 0, size.x, size.y);
+
+          // Fine botanical blueprint grid
+          ctx.strokeStyle = 'rgba(16, 185, 129, 0.08)';
+          ctx.lineWidth = 1;
+          for (let i = 0; i <= size.x; i += 32) {
+            ctx.beginPath();
+            ctx.moveTo(i, 0);
+            ctx.lineTo(i, size.y);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(0, i);
+            ctx.lineTo(size.x, i);
+            ctx.stroke();
+          }
+
+          // Tile sector border + coordinate watermark
+          ctx.strokeStyle = 'rgba(16, 185, 129, 0.16)';
+          ctx.strokeRect(0, 0, size.x, size.y);
+          ctx.fillStyle = 'rgba(52, 211, 153, 0.18)';
+          ctx.font = '10px monospace';
+          ctx.fillText(`SEC ${tileCoords.x}:${tileCoords.y}`, 8, 16);
+        }
+        return tile;
+      }
+    });
+    new (TacticalGridLayer as any)().addTo(map);
+
+    // Keyless OpenStreetMap tiles styled dark emerald; transparent fallback prevents broken-tile icons if CSP/offline blocks tiles
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      className: 'dark-botanical-tiles',
+      errorTileUrl: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
     }).addTo(map);
 
     // Add Player Avatar Marker
@@ -246,14 +285,21 @@ export const GPSWorldMap: React.FC<GPSWorldMapProps> = ({
 
   // 4. Generate Wild Botanical Spawns & Botanical Stops around coordinates
   const generateSpawnsAroundCoords = (centerLat: number, centerLng: number) => {
-    // 5 Wild Plants within 25m - 90m
+    // 5 Wild Plants spaced cleanly across 72-degree sectors so marker labels never collide
     const newSpawns: WildSpawn[] = [];
-    const angles = [35, 110, 185, 260, 320];
+    const spawnSectors = [
+      { angle: 12, minDist: 34, maxDist: 44 },
+      { angle: 92, minDist: 48, maxDist: 62 },
+      { angle: 162, minDist: 36, maxDist: 46 },
+      { angle: 245, minDist: 52, maxDist: 68 },
+      { angle: 312, minDist: 38, maxDist: 48 }
+    ];
 
-    angles.forEach((angle, idx) => {
-      const dist = 25 + Math.random() * 55; // 25m to 80m
-      const pos = getOffsetCoords(centerLat, centerLng, dist, angle);
-      const randomCrop = CROPS[Math.floor(Math.random() * CROPS.length)];
+    spawnSectors.forEach((sector, idx) => {
+      const dist = sector.minDist + Math.random() * (sector.maxDist - sector.minDist);
+      const jitterAngle = sector.angle + (Math.random() * 14 - 7);
+      const pos = getOffsetCoords(centerLat, centerLng, dist, jitterAngle);
+      const randomCrop = CROPS[(idx * 2 + Math.floor(Math.random() * CROPS.length)) % CROPS.length];
       const variant = rollDelugeVariant();
 
       newSpawns.push({
@@ -268,20 +314,20 @@ export const GPSWorldMap: React.FC<GPSWorldMapProps> = ({
 
     setWildSpawns(newSpawns);
 
-    // 2 Botanical Stops (PokéStops)
+    // 2 Botanical Stops (PokéStops) placed in distinct angular gaps away from plant spawns
     const stops: BotanicalStop[] = [
       {
         id: 'stop-1',
         name: 'Community Botanical Fountain',
-        lat: getOffsetCoords(centerLat, centerLng, 45, 65).lat,
-        lng: getOffsetCoords(centerLat, centerLng, 45, 65).lng,
+        lat: getOffsetCoords(centerLat, centerLng, 66, 52).lat,
+        lng: getOffsetCoords(centerLat, centerLng, 66, 52).lng,
         cooldownUntil: 0
       },
       {
         id: 'stop-2',
         name: 'Historic Canopy Arbor',
-        lat: getOffsetCoords(centerLat, centerLng, 75, 220).lat,
-        lng: getOffsetCoords(centerLat, centerLng, 75, 220).lng,
+        lat: getOffsetCoords(centerLat, centerLng, 74, 204).lat,
+        lng: getOffsetCoords(centerLat, centerLng, 74, 204).lng,
         cooldownUntil: 0
       }
     ];

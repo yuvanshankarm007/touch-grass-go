@@ -28,8 +28,15 @@
       }
     ]
   },
-  "capabilities": {
+  "permissions": {
     "redis": true,
-    "redditAPI": true
+    "reddit": {
+      "enable": true,
+      "scope": "user"
+    },
+    "http": {
+      "enable": true,
+      "domains": ["api.open-meteo.com"]
+    }
   }
 }

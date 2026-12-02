@@ -35,7 +35,11 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
       floraId: 'monstera',
       floraName: 'Monstera Deliciosa',
       variant: 'Variegated',
-      photoUrl: 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?w=600&auto=format&fit=crop&q=80',
+      photoUrl:
+        'data:image/svg+xml;utf8,' +
+        encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 340"><defs><linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#052e16"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><rect width="600" height="340" fill="url(#bg1)"/><circle cx="300" cy="170" r="115" fill="#10b981" opacity="0.16"/><path d="M300 55 C215 55 165 130 175 215 C225 250 285 265 300 285 C315 265 375 250 425 215 C435 130 385 55 300 55 Z" fill="#10b981"/><path d="M235 135 L295 145 L235 165 Z M365 135 L305 145 L365 165 Z M225 185 L295 190 L235 210 Z M375 185 L305 190 L365 210 Z" fill="#ecfdf5" opacity="0.75"/><text x="24" y="312" fill="#6ee7b7" font-family="monospace" font-size="16" font-weight="bold">FIELD SNAP • MONSTERA VARIEGATED • 13.0852°N</text></svg>'
+        ),
       notes: 'Discovered a stunning Variegated specimen growing along the park perimeter wall! Leaves are thriving in filtered sunlight.',
       coords: { lat: 13.0852, lng: 80.2731, locationName: 'Victoria Park Walk' },
       upvotes: 38,
@@ -50,7 +54,11 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
       floraId: 'ghostorchid',
       floraName: 'Ghost Orchid',
       variant: 'Mirage',
-      photoUrl: 'https://images.unsplash.com/photo-1525498128493-380d1990a112?w=600&auto=format&fit=crop&q=80',
+      photoUrl:
+        'data:image/svg+xml;utf8,' +
+        encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 340"><defs><linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#090d16"/></linearGradient></defs><rect width="600" height="340" fill="url(#bg2)"/><circle cx="300" cy="160" r="120" fill="#c084fc" opacity="0.2"/><path d="M300 70 C275 110 215 115 210 165 C255 170 285 195 300 260 C315 195 345 170 390 165 C385 115 325 110 300 70 Z" fill="#e9d5ff"/><circle cx="300" cy="145" r="16" fill="#a855f7"/><text x="24" y="312" fill="#d8b4fe" font-family="monospace" font-size="16" font-weight="bold">FIELD SNAP • GHOST ORCHID MIRAGE • 13.0811°N</text></svg>'
+        ),
       notes: 'NO WAY!! Hatched an ultra-rare Spectral Mirage Ghost Orchid after completing my 2km morning walk! Check the purple aura glow.',
       coords: { lat: 13.0811, lng: 80.2688, locationName: 'High Canopy Trail' },
       upvotes: 94,

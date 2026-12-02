@@ -50,3 +50,8 @@ body {
 .glow-sprout {
   animation: pulse-glow 2.5s ease-in-out infinite;
 }
+
+/* Dark-emerald styling for keyless OpenStreetMap tiles */
+.dark-botanical-tiles {
+  filter: invert(94%) hue-rotate(155deg) brightness(86%) contrast(94%) saturate(110%);
+}

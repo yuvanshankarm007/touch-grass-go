@@ -6,6 +6,7 @@ import { CROPS } from './src/shared/crops';
 import { getDailyPlantIndex, getTodayDateString } from './src/shared/seed';
 import { calculateStreak, calculateBadges, getSproutEvolution } from './src/shared/garden';
 import { GardenPlant } from './src/shared/types';
+import { buildWeatherFromOpenMeteo, getFallbackWeather } from './src/shared/weatherParser';
 
 function devApiPlugin(): Plugin {
   const unlockedIds = new Set<string>();
@@ -13,6 +14,10 @@ function devApiPlugin(): Plugin {
   let waterCount = 342;
   let hasWateredToday = false;
   let sproutXp = 150;
+  const communitySpottings: any[] = [];
+  const communityVoters = new Map<string, Set<string>>();
+  const chatMessagesByChannel = new Map<string, any[]>();
+  const joinedClubIds = new Set<string>(['club-1']);
 
   // Initial starter garden plants (pre-seeded so it's not empty!)
   const garden: GardenPlant[] = [
@@ -267,6 +272,142 @@ function devApiPlugin(): Plugin {
               isUnlocked: unlockedIds.has(c.id)
             }))
           }));
+          return;
+        }
+
+        if (req.url.startsWith('/api/weather') && req.method === 'GET') {
+          const parsedUrl = new URL(req.url, 'http://127.0.0.1');
+          const lat = Number(parsedUrl.searchParams.get('lat'));
+          const lng = Number(parsedUrl.searchParams.get('lng'));
+          res.setHeader('Content-Type', 'application/json');
+
+          if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+            res.end(JSON.stringify({ success: true, source: 'fallback', weather: getFallbackWeather() }));
+            return;
+          }
+
+          fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}&current=temperature_2m,relative_humidity_2m,is_day,precipitation,weather_code`, {
+            signal: AbortSignal.timeout(4000)
+          })
+            .then(r => {
+              if (!r.ok) throw new Error(`HTTP ${r.status}`);
+              return r.json();
+            })
+            .then(data => {
+              res.end(JSON.stringify({ success: true, source: 'open-meteo', weather: buildWeatherFromOpenMeteo(data) }));
+            })
+            .catch(() => {
+              res.end(JSON.stringify({ success: true, source: 'fallback', weather: getFallbackWeather() }));
+            });
+          return;
+        }
+
+        if (req.url === '/api/spottings' && req.method === 'GET') {
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ success: true, spottings: communitySpottings }));
+          return;
+        }
+
+        if (req.url === '/api/spottings/post' && req.method === 'POST') {
+          let body = '';
+          req.on('data', chunk => { body += chunk; });
+          req.on('end', () => {
+            const data = JSON.parse(body || '{}');
+            const newSpotting = {
+              id: `spot-${Date.now()}`,
+              userId: 'dev_trainer_007',
+              username: 'NatureLover',
+              floraId: data.floraId,
+              floraName: data.floraName,
+              variant: data.variant || 'Normal',
+              photoUrl: data.photoUrl,
+              notes: data.notes,
+              coords: data.coords,
+              upvotes: 1,
+              hasUpvoted: true,
+              createdAt: new Date().toISOString(),
+              sharedToReddit: data.sharedToReddit ?? true
+            };
+            communitySpottings.unshift(newSpotting);
+            sproutXp += 50;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ success: true, spotting: newSpotting }));
+          });
+          return;
+        }
+
+        if (req.url === '/api/spottings/vote' && req.method === 'POST') {
+          let body = '';
+          req.on('data', chunk => { body += chunk; });
+          req.on('end', () => {
+            const { spottingId } = JSON.parse(body || '{}');
+            const target = communitySpottings.find(s => s.id === spottingId);
+            const voters = communityVoters.get(spottingId) || new Set<string>();
+            const hasVoted = voters.has('dev_trainer_007');
+            if (hasVoted) voters.delete('dev_trainer_007');
+            else voters.add('dev_trainer_007');
+            communityVoters.set(spottingId, voters);
+            if (target) {
+              target.upvotes = Math.max(0, target.upvotes + (hasVoted ? -1 : 1));
+            }
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ success: true, spotting: target || null, hasUpvoted: !hasVoted }));
+          });
+          return;
+        }
+
+        if (req.url.startsWith('/api/chat/messages') && req.method === 'GET') {
+          const parsedUrl = new URL(req.url, 'http://127.0.0.1');
+          const channelId = parsedUrl.searchParams.get('channelId') || 'global';
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ success: true, messages: chatMessagesByChannel.get(channelId) || [] }));
+          return;
+        }
+
+        if (req.url === '/api/chat/send' && req.method === 'POST') {
+          let body = '';
+          req.on('data', chunk => { body += chunk; });
+          req.on('end', () => {
+            const { channelId, text } = JSON.parse(body || '{}');
+            const ch = channelId || 'global';
+            const msg = {
+              id: `msg-${Date.now()}`,
+              channelId: ch,
+              userId: 'dev_trainer_007',
+              username: 'NatureLover',
+              text: String(text || '').trim(),
+              createdAt: new Date().toISOString()
+            };
+            const list = chatMessagesByChannel.get(ch) || [];
+            list.push(msg);
+            chatMessagesByChannel.set(ch, list);
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ success: true, message: msg }));
+          });
+          return;
+        }
+
+        if (req.url === '/api/groups' && req.method === 'GET') {
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ success: true, groups: [] }));
+          return;
+        }
+
+        if (req.url === '/api/groups/join' && req.method === 'POST') {
+          let body = '';
+          req.on('data', chunk => { body += chunk; });
+          req.on('end', () => {
+            const { clubId } = JSON.parse(body || '{}');
+            if (clubId) joinedClubIds.add(clubId);
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ success: true, clubId, isMember: true }));
+          });
+          return;
+        }
+
+        if (req.url === '/api/competitions' && req.method === 'GET') {
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ success: true, activeCompetitionsCount: 3 }));
           return;
         }
 
