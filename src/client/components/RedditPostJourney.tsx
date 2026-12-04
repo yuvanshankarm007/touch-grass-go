@@ -35,7 +35,7 @@ export const RedditPostJourney: React.FC<RedditPostJourneyProps> = ({
 🪴 ${plant.nickname}: ${stageEmojis} (${currentStageName})
 💧 Subreddit Canopy: Contributed Droplet
 🏆 Badge: [Certified Grass Toucher]
-https://reddit.com/r/TouchGrassDev`;
+https://reddit.com/r/TouchGrassGO`;
 
   // 2. Full formatted top-level Reddit post
   const defaultTitle = `[Touch Grass Day #${streak || 1}] My ${plant.nickname} reached the "${currentStageName}" stage! 🌱`;
