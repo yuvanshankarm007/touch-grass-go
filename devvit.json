@@ -1,8 +1,6 @@
 {
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
   "name": "touch-grass-go",
-  "version": "1.0.0",
-  "description": "Pokemon GO for Plants - An interactive daily plant puzzle and subreddit greenhouse for Reddit Devvit",
   "post": {
     "dir": "dist/client",
     "entrypoints": {
@@ -38,5 +36,6 @@
       "enable": true,
       "domains": ["api.open-meteo.com"]
     }
-  }
+  },
+  "sourceIgnores": ["api/", "demo/", "vercel.json"]
 }
