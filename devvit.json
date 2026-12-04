@@ -34,11 +34,17 @@
     },
     "http": {
       "enable": true,
-      "domains": ["api.open-meteo.com"]
+      "domains": [
+        "api.open-meteo.com"
+      ]
     }
   },
   "dev": {
-    "subreddit": "TouchGrassGO"
+    "subreddit": "touch_grass_go_dev"
   },
-  "sourceIgnores": ["api/", "demo/", "vercel.json"]
+  "sourceIgnores": [
+    "api/",
+    "demo/",
+    "vercel.json"
+  ]
 }
