@@ -15,11 +15,13 @@ import { Map, Sparkles, Sprout, BookOpen, Users, Heart, Navigation, Grid } from 
 import { Flora, GardenPlant } from '../shared/types';
 import { DelugeVariantType } from '../shared/variants';
 import { CROPS } from '../shared/crops';
+import { useI18n } from './i18n/I18nContext';
 
 type AppTab = 'map' | 'encounter' | 'garden' | 'dex' | 'community' | 'sprout';
 const VALID_TABS: readonly AppTab[] = ['map', 'encounter', 'garden', 'dex', 'community', 'sprout'];
 
 export const App: React.FC = () => {
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<AppTab>(() => {
     if (typeof window !== 'undefined') {
       const param = new URLSearchParams(window.location.search).get('tab') as AppTab | null;
@@ -267,7 +269,7 @@ export const App: React.FC = () => {
     return (
       <div className="min-h-screen bg-[#06130b] flex flex-col items-center justify-center text-emerald-400 gap-3">
         <div className="w-12 h-12 border-4 border-emerald-500/20 border-t-emerald-400 rounded-full animate-spin" />
-        <span className="text-xs font-black tracking-widest uppercase">Initializing Satellite GPS...</span>
+        <span className="text-xs font-black tracking-widest uppercase">{t('initGps')}</span>
       </div>
     );
   }
@@ -330,7 +332,7 @@ export const App: React.FC = () => {
                       : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-white'
                   }`}
                 >
-                  <Navigation className="w-3.5 h-3.5" /> GPS Real World
+                  <Navigation className="w-3.5 h-3.5" /> {t('gpsRealWorld')}
                 </button>
                 <button
                   onClick={() => {
@@ -343,12 +345,12 @@ export const App: React.FC = () => {
                       : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-white'
                   }`}
                 >
-                  <Grid className="w-3.5 h-3.5" /> Deluge 8-Bit Grid
+                  <Grid className="w-3.5 h-3.5" /> {t('delugeGrid')}
                 </button>
               </div>
 
               <span className="text-[10px] font-mono text-zinc-400 font-bold">
-                🚶 {metersWalked}m Walked
+                🚶 {metersWalked}m {t('walked')}
               </span>
             </div>
 
@@ -467,7 +469,7 @@ export const App: React.FC = () => {
           }`}
         >
           <Map className="w-4 h-4" />
-          <span>Explore</span>
+          <span>{t('navExplore')}</span>
         </button>
 
         <button
@@ -480,7 +482,7 @@ export const App: React.FC = () => {
           }`}
         >
           <Sparkles className="w-4 h-4" />
-          <span>Catch</span>
+          <span>{t('navCatch')}</span>
         </button>
 
         <button
@@ -493,7 +495,7 @@ export const App: React.FC = () => {
           }`}
         >
           <Sprout className="w-4 h-4" />
-          <span>Garden</span>
+          <span>{t('navGarden')}</span>
         </button>
 
         <button
@@ -506,7 +508,7 @@ export const App: React.FC = () => {
           }`}
         >
           <BookOpen className="w-4 h-4" />
-          <span>PlantDex</span>
+          <span>{t('navDex')}</span>
         </button>
 
         <button
@@ -519,7 +521,7 @@ export const App: React.FC = () => {
           }`}
         >
           <Users className="w-4 h-4" />
-          <span>Social</span>
+          <span>{t('navSocial')}</span>
         </button>
 
         <button
@@ -532,7 +534,7 @@ export const App: React.FC = () => {
           }`}
         >
           <Heart className="w-4 h-4" />
-          <span>Sprout</span>
+          <span>{t('navSprout')}</span>
         </button>
       </nav>
     </div>

@@ -9,6 +9,7 @@ import { DELUGE_VARIANTS, DelugeVariantType, rollDelugeVariant } from '../../sha
 import { fetchRealWorldWeather, RealWorldWeather } from '../services/weather';
 import { audioGuide } from '../services/audioGuide';
 import { ExpeditionMemoir } from './ExpeditionMemoir';
+import { useI18n } from '../i18n/I18nContext';
 import confetti from 'canvas-confetti';
 
 interface GPSWorldMapProps {
@@ -75,6 +76,7 @@ export const GPSWorldMap: React.FC<GPSWorldMapProps> = ({
   onUpdateMeters,
   onUnlockDex
 }) => {
+  const { t } = useI18n();
   // Default starting position (e.g. City Garden or user's real coordinates)
   const [coords, setCoords] = useState<{ lat: number; lng: number }>({ lat: 13.0827, lng: 80.2707 });
   const [gpsLocked, setGpsLocked] = useState(false);
@@ -564,13 +566,13 @@ export const GPSWorldMap: React.FC<GPSWorldMapProps> = ({
             title="Pikmin-style Daily Lookback Memoir"
           >
             <BookOpenCheck className="w-4 h-4 text-emerald-400" />
-            <span className="hidden sm:inline">Memoir</span>
+            <span className="hidden sm:inline">{t('mapMemoir')}</span>
           </button>
 
           <div className="px-3 py-1.5 rounded-2xl bg-zinc-950/90 border border-emerald-700/60 backdrop-blur-md shadow-xl flex items-center gap-2">
             <Footprints className="w-4 h-4 text-emerald-400" />
             <div className="text-right">
-              <div className="text-[9px] uppercase tracking-wider text-zinc-400 font-bold">Traveled</div>
+              <div className="text-[9px] uppercase tracking-wider text-zinc-400 font-bold">{t('mapTraveled')}</div>
               <div className="text-xs font-black text-white font-mono">{metersWalked}m</div>
             </div>
           </div>
@@ -584,7 +586,7 @@ export const GPSWorldMap: React.FC<GPSWorldMapProps> = ({
             🥚
           </div>
           <div className="flex-1">
-            <div className="text-[9px] uppercase font-black text-purple-300 tracking-wider">Spore Incubator</div>
+            <div className="text-[9px] uppercase font-black text-purple-300 tracking-wider">{t('mapSporeIncubator')}</div>
             <div className="text-[11px] font-bold text-white truncate">{incubatingSeed.flora.name}</div>
             <div className="w-full bg-zinc-800 h-1.5 rounded-full mt-1 overflow-hidden">
               <div
@@ -604,7 +606,7 @@ export const GPSWorldMap: React.FC<GPSWorldMapProps> = ({
         {/* Nearby Wild Flora Radar Pill */}
         <div className="flex items-center gap-1.5 overflow-x-auto py-1 px-1 pointer-events-auto scrollbar-none">
           <span className="text-[9px] font-black uppercase text-emerald-400 bg-zinc-950/90 px-2 py-1 rounded-lg border border-emerald-900 shrink-0">
-            RADAR ({wildSpawns.length})
+            {t('mapRadar')} ({wildSpawns.length})
           </span>
           {wildSpawns.map((s) => (
             <button
@@ -635,7 +637,7 @@ export const GPSWorldMap: React.FC<GPSWorldMapProps> = ({
           {/* Walking Hint */}
           <div className="px-3 py-1.5 rounded-xl bg-zinc-950/90 border border-emerald-900/60 text-[10px] text-zinc-400 flex items-center gap-1.5 shadow-lg">
             <Navigation className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
-            <span>Walk outside in real life or use joypad to travel</span>
+            <span>{t('mapWalkHint')}</span>
           </div>
 
           {/* Desktop GPS Walking Joypad */}
@@ -700,7 +702,7 @@ export const GPSWorldMap: React.FC<GPSWorldMapProps> = ({
               disabled={stopSpinning}
               className="w-full py-3 bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-500 text-white font-black text-sm uppercase tracking-wider rounded-2xl shadow-xl cursor-pointer"
             >
-              {stopSpinning ? 'Harvesting Seeds...' : 'SPIN BOTANICAL STOP!'}
+              {stopSpinning ? t('mapHarvesting') : t('mapSpinStop')}
             </button>
 
             <button

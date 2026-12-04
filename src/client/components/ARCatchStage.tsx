@@ -4,6 +4,7 @@ import { Camera, RefreshCw, X, Target, Sparkles, Navigation, CheckCircle2, Rotat
 import { Flora } from '../../shared/types';
 import { DELUGE_VARIANTS, DelugeVariantType } from '../../shared/variants';
 import { sound } from '../audio/sound';
+import { useI18n } from '../i18n/I18nContext';
 
 interface ARCatchStageProps {
   flora: Flora;
@@ -24,6 +25,7 @@ export const ARCatchStage: React.FC<ARCatchStageProps> = ({
   onCaptured,
   onFlee
 }) => {
+  const { t } = useI18n();
   const [catchState, setCatchState] = useState<CatchState>('aiming');
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraFacing, setCameraFacing] = useState<'environment' | 'user'>('environment');
@@ -303,7 +305,7 @@ export const ARCatchStage: React.FC<ARCatchStageProps> = ({
           }}
           className="p-2.5 rounded-2xl bg-black/70 border border-emerald-900/80 text-zinc-300 hover:text-white backdrop-blur-md shadow-xl flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider cursor-pointer"
         >
-          <X className="w-4 h-4 text-rose-400" /> Run Away
+          <X className="w-4 h-4 text-rose-400" /> {t('arRunAway')}
         </button>
 
         {/* Plant Species & Variant Badge */}
@@ -350,14 +352,14 @@ export const ARCatchStage: React.FC<ARCatchStageProps> = ({
               <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-950/80 border border-amber-500/80 text-amber-300 text-xs font-black tracking-wider uppercase animate-pulse shadow-lg backdrop-blur-md">
                 {bearingOffset > 12 ? (
                   <>
-                    <span>PAN RIGHT</span>
+                    <span>{t('arPanRight')}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                     <span className="font-mono text-[10px]">+{Math.round(bearingOffset)}°</span>
                   </>
                 ) : (
                   <>
                     <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>PAN LEFT</span>
+                    <span>{t('arPanLeft')}</span>
                     <span className="font-mono text-[10px]">{Math.round(bearingOffset)}°</span>
                   </>
                 )}
@@ -365,7 +367,7 @@ export const ARCatchStage: React.FC<ARCatchStageProps> = ({
             ) : (
               <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-950/80 border border-emerald-400 text-emerald-300 text-xs font-black tracking-wider uppercase backdrop-blur-md shadow-[0_0_15px_rgba(52,211,153,0.6)]">
                 <Target className="w-3.5 h-3.5 animate-spin duration-3000" />
-                <span>LOCKED IN RETICLE!</span>
+                <span>{t('arLocked')}</span>
               </div>
             )}
           </div>
@@ -375,7 +377,7 @@ export const ARCatchStage: React.FC<ARCatchStageProps> = ({
         {!hasGyro && catchState === 'aiming' && (
           <div className="absolute top-11 left-1/2 -translate-x-1/2 flex items-center gap-2 px-3 py-1 rounded-xl bg-black/60 border border-zinc-700/60 backdrop-blur-sm z-30">
             <Compass className="w-3 h-3 text-zinc-400" />
-            <span className="text-[10px] text-zinc-400 font-bold uppercase">Pan Lens:</span>
+            <span className="text-[10px] text-zinc-400 font-bold uppercase">{t('arPanLens')}</span>
             <input
               type="range"
               min="-35"
@@ -449,7 +451,7 @@ export const ARCatchStage: React.FC<ARCatchStageProps> = ({
         {catchState === 'caught' && (
           <div className="bg-zinc-950/95 border-4 border-emerald-400 rounded-3xl p-6 text-center space-y-4 max-w-xs shadow-2xl backdrop-blur-xl animate-in zoom-in-95">
             <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400 bg-emerald-950 px-3 py-1 rounded-full border border-emerald-700">
-              CAUGHT IN REAL AR!
+              {t('arCaughtBadge')}
             </span>
 
             {snapshotUrl ? (
@@ -481,7 +483,7 @@ export const ARCatchStage: React.FC<ARCatchStageProps> = ({
               }}
               className="w-full py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 text-white font-black text-xs uppercase tracking-wider rounded-2xl shadow-xl cursor-pointer"
             >
-              SAVE TO GARDEN & JOURNAL
+              {t('arSaveGarden')}
             </button>
           </div>
         )}
@@ -492,7 +494,7 @@ export const ARCatchStage: React.FC<ARCatchStageProps> = ({
         <div className="relative z-20 w-full max-w-md pb-6 flex flex-col items-center">
           <div className="mb-2 px-3.5 py-1 rounded-full bg-black/80 border border-emerald-700/60 backdrop-blur-md text-[11px] font-bold text-emerald-300 uppercase tracking-wider flex items-center gap-1.5 animate-pulse shadow-lg">
             <Target className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Flick Capsule Upward onto Real Plant!</span>
+            <span>{t('arFlickHint')}</span>
           </div>
 
           {/* Draggable Seed Capsule */}

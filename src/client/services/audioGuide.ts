@@ -5,6 +5,11 @@ class AudioWalkingGuide {
   private enabled = false;
   private lastSpokenDistance = 0;
   private lastAlertTime = 0;
+  private locale = 'en-US';
+
+  public setLocale(bcp47: string) {
+    this.locale = bcp47;
+  }
 
   public toggle(): boolean {
     this.enabled = !this.enabled;
@@ -54,12 +59,15 @@ class AudioWalkingGuide {
     try {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = this.locale;
       utterance.rate = 0.95;
       utterance.pitch = 0.95;
 
       const voices = window.speechSynthesis.getVoices();
-      // Prefer British or natural English voice
-      const preferred = voices.find((v) => v.lang.includes('en-GB') || v.name.includes('Natural') || v.name.includes('George'));
+      const langPrefix = this.locale.slice(0, 2).toLowerCase();
+      const preferred =
+        voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix) && v.name.includes('Natural')) ||
+        voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix));
       if (preferred) {
         utterance.voice = preferred;
       }

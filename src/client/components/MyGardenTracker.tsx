@@ -8,6 +8,7 @@ import { HerbariumExporter } from './HerbariumExporter';
 import confetti from 'canvas-confetti';
 import { CameraScanner } from './CameraScanner';
 import { RedditPostJourney } from './RedditPostJourney';
+import { useI18n } from '../i18n/I18nContext';
 
 interface MyGardenTrackerProps {
   garden: GardenPlant[];
@@ -20,6 +21,7 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
   streak,
   onUpdateGarden
 }) => {
+  const { t } = useI18n();
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedCropId, setSelectedCropId] = useState('monstera');
   const [nickname, setNickname] = useState('');
@@ -210,10 +212,10 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
       <div className="flex items-center justify-between">
         <div>
           <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400 bg-emerald-950/90 px-2.5 py-1 rounded-md border border-emerald-700/60 shadow-sm shadow-emerald-950">
-            NURTURE LOOP • MY GARDEN
+            {t('gardenBadge')}
           </span>
           <h2 className="text-xl font-black text-white mt-1.5 tracking-tight flex items-center gap-2">
-            <span>Garden Vitality</span>
+            <span>{t('gardenTitle')}</span>
             <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-700 text-emerald-300 font-bold">
               {garden.length} Specimen{garden.length !== 1 ? 's' : ''}
             </span>
@@ -235,7 +237,7 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
             title="Procedural Biodata Lo-Fi Ambient Synth"
           >
             <Music className="w-4 h-4" />
-            <span>{plantWaveActive ? 'PlantWave ON' : 'PlantWave'}</span>
+            <span>{plantWaveActive ? t('gardenPlantWaveOn') : t('gardenPlantWave')}</span>
           </button>
 
           <button
@@ -245,7 +247,7 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
             }}
             className="px-3.5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 text-white font-bold text-xs uppercase tracking-wider rounded-xl flex items-center gap-1.5 shadow-md shadow-emerald-950 cursor-pointer"
           >
-            <Plus className="w-4 h-4" /> Add Plant
+            <Plus className="w-4 h-4" /> {t('gardenAddPlant')}
           </button>
         </div>
       </div>
@@ -378,7 +380,7 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
                   }`}
                 >
                   <Droplets className="w-3.5 h-3.5 text-cyan-300 fill-cyan-300" />
-                  <span>Water Plant</span>
+                  <span>{t('gardenWaterPlant')}</span>
                 </button>
 
                 <button
@@ -387,7 +389,7 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
                   className="py-2.5 px-2 bg-gradient-to-r from-emerald-900/70 to-emerald-950 border border-emerald-700/60 text-emerald-200 hover:border-emerald-400 rounded-xl font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-95 disabled:opacity-40"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Next Stage</span>
+                  <span>{t('gardenNextStage')}</span>
                 </button>
 
                 <button
@@ -398,7 +400,7 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
                   className="py-2.5 px-2 bg-zinc-900 hover:bg-zinc-850 border border-zinc-700 hover:border-teal-500 text-zinc-200 rounded-xl font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer transition active:scale-95"
                 >
                   <Camera className="w-3.5 h-3.5 text-teal-400" />
-                  <span>Snap Photo</span>
+                  <span>{t('gardenSnapPhoto')}</span>
                 </button>
               </div>
             </div>

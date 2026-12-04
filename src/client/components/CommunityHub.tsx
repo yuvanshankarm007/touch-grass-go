@@ -8,6 +8,7 @@ import { GreenhouseAlchemist } from './GreenhouseAlchemist';
 import { BlightRaid } from './BlightRaid';
 import { PlantSpotting, ChatMessage, PlantClubGroup, BotanicalCompetition, GardenPlant } from '../../shared/types';
 import { sound } from '../audio/sound';
+import { useI18n } from '../i18n/I18nContext';
 
 interface CommunityHubProps {
   username: string;
@@ -27,6 +28,7 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
   unlockedIds = [],
   onAddHybridToGarden
 }) => {
+  const { t } = useI18n();
   const [activeSection, setActiveSection] = useState<CommunitySection>(() => {
     if (typeof window !== 'undefined') {
       const param = new URLSearchParams(window.location.search).get('section') as CommunitySection | null;
@@ -406,7 +408,7 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
           }`}
         >
           <MapPin className="w-3.5 h-3.5" />
-          <span>Feed</span>
+          <span>{t('socialFeed')}</span>
         </button>
 
         <button
@@ -421,7 +423,7 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
           }`}
         >
           <MessageSquare className="w-3.5 h-3.5" />
-          <span>Chat</span>
+          <span>{t('socialChat')}</span>
         </button>
 
         <button
@@ -436,7 +438,7 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
           }`}
         >
           <Users className="w-3.5 h-3.5" />
-          <span>Clubs</span>
+          <span>{t('socialClubs')}</span>
         </button>
 
         <button
@@ -451,7 +453,7 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
           }`}
         >
           <Trophy className="w-3.5 h-3.5" />
-          <span>Tourneys</span>
+          <span>{t('socialTourneys')}</span>
         </button>
 
         <button
@@ -466,7 +468,7 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
           }`}
         >
           <Dna className="w-3.5 h-3.5" />
-          <span>Genetics</span>
+          <span>{t('socialGenetics')}</span>
         </button>
 
         <button
@@ -481,7 +483,7 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
           }`}
         >
           <ShieldAlert className="w-3.5 h-3.5" />
-          <span>Raid</span>
+          <span>{t('socialRaid')}</span>
         </button>
       </div>
 
