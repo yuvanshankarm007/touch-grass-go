@@ -131,21 +131,33 @@ export const ARCatchStage: React.FC<ARCatchStageProps> = ({
   }, [catchState]);
 
   // 3. Flick Seed Capsule Handlers
-  const handlePointerDown = (e: React.PointerEvent) => {
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (catchState !== 'aiming') return;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Safe fallback on browsers without pointer capture
+    }
     setIsDragging(true);
     dragStartRef.current = { x: e.clientX, y: e.clientY };
   };
 
-  const handlePointerMove = (e: React.PointerEvent) => {
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isDragging) return;
     const dx = e.clientX - dragStartRef.current.x;
     const dy = e.clientY - dragStartRef.current.y;
     setBallPos({ x: dx * 0.6, y: dy * 0.6 });
   };
 
-  const handlePointerUp = (e: React.PointerEvent) => {
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isDragging) return;
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Safe fallback
+    }
     setIsDragging(false);
 
     const dy = e.clientY - dragStartRef.current.y;
@@ -491,7 +503,7 @@ export const ARCatchStage: React.FC<ARCatchStageProps> = ({
             style={{
               transform: `translate(${ballPos.x}px, ${ballPos.y}px)`
             }}
-            className="w-18 h-18 rounded-full bg-gradient-to-br from-emerald-400 via-teal-500 to-green-700 border-4 border-white/95 shadow-[0_0_30px_rgba(52,211,153,0.9)] flex items-center justify-center cursor-grab active:cursor-grabbing hover:scale-105 transition-transform"
+            className="w-18 h-18 rounded-full bg-gradient-to-br from-emerald-400 via-teal-500 to-green-700 border-4 border-white/95 shadow-[0_0_30px_rgba(52,211,153,0.9)] flex items-center justify-center cursor-grab active:cursor-grabbing hover:scale-105 transition-transform touch-none"
           >
             <div className="w-7 h-7 rounded-full bg-white border-2 border-emerald-950 flex items-center justify-center shadow-inner">
               <span className="text-xs">🌱</span>

@@ -97,6 +97,15 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
 
   const handleWaterPlant = async (plantId: string) => {
     sound.playWaterDrop();
+    const today = new Date().toISOString().split('T')[0];
+
+    // Optimistic local update so AR-caught & hybrid specimens work cleanly even offline
+    const optimisticallyWatered = garden.map((p) =>
+      p.id === plantId ? { ...p, lastWateredDate: today } : p
+    );
+    onUpdateGarden(optimisticallyWatered);
+    confetti({ particleCount: 30, spread: 50, colors: ['#38bdf8', '#06b6d4'] });
+
     try {
       const res = await fetch('/api/garden/water', {
         method: 'POST',
@@ -104,19 +113,31 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
         body: JSON.stringify({ plantId })
       });
       const data = await res.json();
-      if (data.success) {
-        confetti({ particleCount: 30, spread: 50, colors: ['#38bdf8', '#06b6d4'] });
-        const updated = garden.map((p) => (p.id === plantId ? data.plant : p));
+      if (data?.success && data.plant) {
+        const updated = optimisticallyWatered.map((p) => (p.id === plantId ? data.plant : p));
         onUpdateGarden(updated, data.streak);
+      } else if (data?.streak !== undefined) {
+        onUpdateGarden(optimisticallyWatered, data.streak);
       }
     } catch (e) {
-      console.error('Failed to water plant:', e);
+      console.warn('Water plant offline fallback active:', e);
     }
   };
 
   const handleAdvanceMilestone = async (plantId: string) => {
     sound.playCatchFanfare();
     confetti({ particleCount: 65, spread: 70, origin: { y: 0.5 } });
+
+    const optimisticallyAdvanced = garden.map((p) => {
+      if (p.id !== plantId) return p;
+      const crop = CROPS.find((c) => c.id === p.cropId);
+      const maxStages = crop ? crop.stages.length - 1 : 4;
+      return {
+        ...p,
+        currentStageIndex: Math.min(maxStages, p.currentStageIndex + 1)
+      };
+    });
+    onUpdateGarden(optimisticallyAdvanced);
 
     try {
       const res = await fetch('/api/garden/advance', {
@@ -125,37 +146,61 @@ export const MyGardenTracker: React.FC<MyGardenTrackerProps> = ({
         body: JSON.stringify({ plantId })
       });
       const data = await res.json();
-      if (data.success) {
-        onUpdateGarden(data.garden);
+      if (data?.success && data.plant) {
+        const updated = optimisticallyAdvanced.map((p) => (p.id === plantId ? data.plant : p));
+        onUpdateGarden(updated);
       }
     } catch (e) {
-      console.error('Failed to advance milestone:', e);
+      console.warn('Advance milestone offline fallback active:', e);
     }
   };
 
   const handlePhotoCaptured = async (photoUrl: string) => {
     if (!activeCameraPlant) return;
     sound.playClick();
+    const today = new Date().toISOString().split('T')[0];
+    const targetId = activeCameraPlant.id;
+    const crop = CROPS.find((c) => c.id === activeCameraPlant.cropId);
+    const stageName = crop?.stages[activeCameraPlant.currentStageIndex]?.name || 'Growth Update';
+
+    const optimisticallyUpdated = garden.map((p) =>
+      p.id === targetId
+        ? {
+            ...p,
+            photoHistory: [
+              {
+                id: `ph_local_${Date.now()}`,
+                date: today,
+                photoUrl,
+                stageName,
+                note: 'Logged with Live AR Camera'
+              },
+              ...(p.photoHistory || [])
+            ]
+          }
+        : p
+    );
+    onUpdateGarden(optimisticallyUpdated);
+    setActiveCameraPlant(null);
+    sound.playCatchFanfare();
 
     try {
       const res = await fetch('/api/garden/photo', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          plantId: activeCameraPlant.id,
+          plantId: targetId,
           photoUrl,
           note: 'Logged with Live AR Camera'
         })
       });
       const data = await res.json();
-      if (data.success) {
-        const updated = garden.map((p) => (p.id === activeCameraPlant.id ? data.plant : p));
+      if (data?.success && data.plant) {
+        const updated = optimisticallyUpdated.map((p) => (p.id === targetId ? data.plant : p));
         onUpdateGarden(updated, data.streak);
-        setActiveCameraPlant(null);
-        sound.playCatchFanfare();
       }
     } catch (e) {
-      console.error('Failed to save photo:', e);
+      console.warn('Photo capture offline fallback active:', e);
     }
   };
 
