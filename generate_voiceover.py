@@ -12,13 +12,13 @@ Back inside Reddit, crack today's seeded silhouette puzzle, nurture Tamagotchi p
 
 Touch Grass GO: stop scrolling, and go touch grass."""
 
-VOICE = "en-US-ChristopherNeural"
+VOICE = "en-US-AndrewNeural"
 OUTPUT_FILE = os.path.join(os.path.dirname(__file__), "demo", "voiceover.mp3")
 
 
 async def main():
     os.makedirs(os.path.dirname(OUTPUT_FILE), exist_ok=True)
-    print(f"Generating 10K-worthy voiceover using {VOICE}...")
+    print(f"Generating warm & confident voiceover using {VOICE}...")
     communicate = edge_tts.Communicate(SCRIPT_TEXT, VOICE, rate="+4%")
     await communicate.save(OUTPUT_FILE)
     size = os.path.getsize(OUTPUT_FILE)
